@@ -16,7 +16,16 @@ export function stageShot(name, world) {
   if (name === 'play') {
     world.resetMatch();
     state.screen = SCREEN_PLAY;
-    state.clock = 72;
+    state.clock = 35.5;
+    state.score.azure = 1;
+    state.score.ember = 1;
+    state.surge = 4;
+    state.passChain = 4;
+    state.bestChain = 5;
+    state.tactic = 'press';
+    state.commentary = 'Dara drives at the box. One more surge pip lights the shot.';
+    Object.assign(state.stats.azure, { possession: 49, passesAtt: 22, passesComp: 18, shots: 6, onTarget: 4, saves: 2 });
+    Object.assign(state.stats.ember, { possession: 35, passesAtt: 19, passesComp: 14, shots: 5, onTarget: 3, saves: 3 });
     // Azure forward driving at the Ember box, ball at his feet, defence closing in.
     const forward = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 9);
     const mate = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 11);
@@ -34,7 +43,18 @@ export function stageShot(name, world) {
     state.activeIndex = state.players.indexOf(forward);
     state.charging = true;
     state.charge = 0.62;
+    const azureSeven = state.players.find((p) => p.team === 'azure' && p.number === 7);
+    const emberSeven = state.players.find((p) => p.team === 'ember' && p.number === 7);
+    azureSeven.x = PITCH.x + PITCH.width / 2 - 90;
+    azureSeven.y = PITCH.y + PITCH.height / 2 + 165;
+    emberSeven.x = PITCH.x + PITCH.width / 2 + 210;
+    emberSeven.y = PITCH.y + PITCH.height / 2 - 150;
     jitter(world, 14);
+    state.passTrail = [
+      { x: azureSeven.x, y: azureSeven.y, age: 1.6 },
+      { x: mate.x, y: mate.y, age: 0.8 },
+      { x: forward.x, y: forward.y, age: 0.1 },
+    ];
     forward.vx = 190;
     forward.vy = -42;
     mate.vx = 155;
@@ -50,9 +70,14 @@ export function stageShot(name, world) {
   }
   if (name === 'goal') {
     world.resetMatch();
-    state.score.azure = 1;
-    state.score.ember = 0;
-    state.clock = 97;
+    state.score.azure = 2;
+    state.score.ember = 1;
+    state.clock = 15;
+    state.lastScorer = 'Dara';
+    state.bestChain = 6;
+    state.commentary = 'Dara bends the surge shot inside the far post.';
+    Object.assign(state.stats.azure, { possession: 61, passesAtt: 27, passesComp: 22, shots: 8, onTarget: 6, saves: 3 });
+    Object.assign(state.stats.ember, { possession: 44, passesAtt: 23, passesComp: 17, shots: 6, onTarget: 4, saves: 4 });
     state.lastGoal = 'azure';
     state.banner = 'GOAL!';
     state.crowd = 1;
@@ -82,6 +107,10 @@ export function stageShot(name, world) {
     state.score.azure = 2;
     state.score.ember = 1;
     state.clock = 0;
+    state.bestChain = 6;
+    state.commentary = 'Full time. Azure take the night final.';
+    Object.assign(state.stats.azure, { possession: 68, passesAtt: 29, passesComp: 24, shots: 9, onTarget: 6, saves: 3 });
+    Object.assign(state.stats.ember, { possession: 52, passesAtt: 26, passesComp: 19, shots: 7, onTarget: 4, saves: 4 });
     state.crowd = 0.85;
     state.screen = SCREEN_FULLTIME;
     jitter(world, 12);

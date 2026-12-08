@@ -6,9 +6,12 @@
 
 A complete 2D soccer game played at night under floodlights. Azure (bright cyan
 and white) takes on Ember (orange and red) in a five-a-side match lasting two
-minutes, with a goalkeeper on each side, a scoreboard, a match clock and a
-full-time whistle. All art is drawn in code and all sounds are synthesized with
-WebAudio. Nothing is loaded from the network and no real clubs or players appear.
+real minutes, presented as a 90-minute night final with named original players,
+a referee, live commentary, real match stats and a full-time whistle. Completed
+Azure passes, won tackles and shots on target build Floodlight Surge: each of
+five pips adds shot power, and a full surge bends a glowing shot. All art is
+drawn in code and all sounds are synthesized with WebAudio. Nothing is loaded
+from the network and no real clubs or players appear.
 
 ## How to play
 
@@ -21,12 +24,14 @@ WebAudio. Nothing is loaded from the network and no real clubs or players appear
 - **Pass:** X or right-click passes to the teammate best lined up with your aim.
 - **Sprint:** hold Shift. Sprinting drains the stamina bar under your player; it
   refills when you stop sprinting.
+- **Tactics:** **1** Press, **2** Balanced, **3** Counter. Press sends three Azure players to hunt the ball and pushes support higher, but sprinting drains faster. Counter drops the press and preserves sprint stamina.
 - **P:** pause. **M:** mute. **R:** restart the match. **H:** help screen.
 
 Scoring: put the ball between the posts and over the goal line. After a goal the
-teams reset for kickoff, with the team that conceded kicking off. The clock
-counts down from 02:00; at 00:00 the full-time whistle blows and the end screen
-shows the result. Press R or Enter to play again.
+teams reset for kickoff, with the team that conceded kicking off. The broadcast
+clock runs from 00:00 to 90:00 across the two real minutes; at full time the
+end screen shows the result plus possession, passes, shots, shots on target,
+saves and Azure's best pass chain. Press R or Enter to play again.
 
 ## How to run
 
@@ -48,7 +53,7 @@ python3 -m http.server --directory game 8000
 The game stages four fixed scenes for screenshots, each with a fixed seed:
 
 - `?shot=start&seed=1` - title screen over the kickoff formation
-- `?shot=play&seed=1` - mid-match, Azure forward charging a shot
+- `?shot=play&seed=1` - late match, Azure forward charging a high-surge shot
 - `?shot=goal&seed=1` - GOAL banner with the ball in the net
 - `?shot=end&seed=1` - full-time screen, Azure 2 - 1 Ember
 

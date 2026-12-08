@@ -94,6 +94,9 @@ export function createInput(canvas) {
       check(['KeyR'], ACTION_RESTART);
       check(['KeyH'], ACTION_HELP);
       check(['KeyX'], ACTION_PASS);
+      check(['Digit1'], 'tactic1');
+      check(['Digit2'], 'tactic2');
+      check(['Digit3'], 'tactic3');
       if (mouse.rightDown) actions.add(ACTION_PASS);
       pressed.clear();
       return actions;

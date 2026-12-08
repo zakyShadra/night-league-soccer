@@ -52,7 +52,9 @@ function formation(team, random) {
     vy: 0,
     stamina: 100,
     tackleTimer: 0,
+    protectTimer: 0,
     shootTimer: random.range(0, 0.4),
+    passTimer: random.range(0.8, 2.2),
     homeX: spot.x,
     homeY: spot.y,
   }));
@@ -71,7 +73,7 @@ export function createWorld(random, matchSeconds) {
   const state = {
     screen: SCREEN_TITLE,
     players: [],
-    ball: { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, carrier: null, noTrap: null, noTrapTimer: 0 },
+    ball: { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, carrier: null, noTrap: null, noTrapTimer: 0, curve: 0, surgeShot: false },
     score: { azure: 0, ember: 0 },
     clock: matchSeconds ?? MATCH_SECONDS,
     matchSeconds: matchSeconds ?? MATCH_SECONDS,
@@ -86,14 +88,95 @@ export function createWorld(random, matchSeconds) {
     muted: false,
     possession: null,
     message: '',
+    surge: 0,
+    passChain: 0,
+    bestChain: 0,
+    tactic: 'balanced',
+    commentary: 'Azure kick off under the floodlights.',
+    lastScorer: null,
+    passTrail: [],
+    pendingPass: null,
+    pendingShot: null,
+    stats: null,
   };
+  function freshStats() {
+    const side = () => ({ possession: 0, passesAtt: 0, passesComp: 0, shots: 0, onTarget: 0, saves: 0 });
+    return { azure: side(), ember: side() };
+  }
+  state.stats = freshStats();
+  function say(text) { state.commentary = text; }
+  function gainSurge(amount, text) {
+    const before = state.surge;
+    state.surge = Math.min(5, state.surge + amount);
+    if (text) say(text);
+    if (before < 5 && state.surge === 5) {
+      state.crowd = Math.max(state.crowd, 0.65);
+      say('Floodlight Surge is full. The next Azure shot bends.');
+    }
+  }
+  function loseAzurePossession(text) {
+    if (state.passChain > 0 || state.surge > 0) {
+      state.surge = Math.max(0, state.surge - 2);
+      state.passChain = 0;
+      state.passTrail = [];
+      if (text) say(text);
+    }
+  }
+  function markOnTarget() {
+    const shot = state.pendingShot;
+    if (shot && !shot.counted) {
+      shot.counted = true;
+      state.stats[shot.team].onTarget += 1;
+      if (shot.team === TEAM_AZURE) gainSurge(1, `${shot.shooter.name} forces the keeper to work.`);
+    }
+  }
+  function onTrap(player) {
+    const pass = state.pendingPass;
+    if (pass) {
+      state.pendingPass = null;
+      if (pass.team === player.team && pass.from !== player) {
+        state.stats[player.team].passesComp += 1;
+        player.protectTimer = 0.7;
+        if (player.team === TEAM_AZURE) {
+          state.passChain += 1;
+          state.bestChain = Math.max(state.bestChain, state.passChain);
+          state.passTrail.push({ x: player.x, y: player.y, age: 0 });
+          gainSurge(1, state.passChain >= 3
+            ? `${state.passChain} passes in a row. Azure are glowing.`
+            : `${pass.from.name} finds ${player.name}. Surge rises.`);
+        } else {
+          say(`${pass.from.name} keeps Ember moving through ${player.name}.`);
+        }
+      } else if (pass.team === TEAM_AZURE) {
+        loseAzurePossession(`${player.name} cuts out the Azure pass. Surge fades.`);
+      } else {
+        say(`${player.name} intercepts for Azure.`);
+        gainSurge(1);
+      }
+    }
+    const shot = state.pendingShot;
+    if (shot) {
+      if (player.role === 'keeper' && player.team !== shot.team) {
+        markOnTarget();
+        state.stats[player.team].saves += 1;
+        say(`${player.name} holds the shot. Big save.`);
+      }
+      state.pendingShot = null;
+    }
+    state.ball.surgeShot = false;
+    state.ball.curve = 0;
+  }
   let onEvent = () => {};
 
   function resetPositions(kickoffTeam) {
     state.players = [...formation(TEAM_AZURE, random), ...formation(TEAM_EMBER, random)];
     const mid = PITCH.x + PITCH.width / 2;
     const centreY = PITCH.y + PITCH.height / 2;
-    state.ball = { x: mid, y: centreY, vx: 0, vy: 0, z: 0, vz: 0, carrier: null, noTrap: null, noTrapTimer: 0 };
+    state.ball = { x: mid, y: centreY, vx: 0, vy: 0, z: 0, vz: 0, carrier: null, noTrap: null, noTrapTimer: 0, curve: 0, surgeShot: false };
+    state.pendingPass = null;
+    state.pendingShot = null;
+    state.passChain = 0;
+    state.passTrail = [];
     if (kickoffTeam) {
       const kicker = state.players.find((p) => p.team === kickoffTeam && p.role === 'forward');
       if (kicker) {
@@ -114,8 +197,14 @@ export function createWorld(random, matchSeconds) {
     state.score = { azure: 0, ember: 0 };
     state.clock = state.matchSeconds;
     state.lastGoal = null;
+    state.lastScorer = null;
     state.crowd = 0;
     state.banner = '';
+    state.surge = 0;
+    state.bestChain = 0;
+    state.tactic = 'balanced';
+    state.stats = freshStats();
+    say('Azure kick off under the floodlights.');
     resetPositions(TEAM_AZURE);
   }
 
@@ -132,7 +221,29 @@ export function createWorld(random, matchSeconds) {
   }
 
   function shootBall(player, angle, power, lift) {
-    const speed = SHOT_BASE + SHOT_EXTRA * power;
+    state.stats[player.team].shots += 1;
+    state.pendingShot = { team: player.team, shooter: player, counted: false };
+    state.pendingPass = null;
+    let bonus = 0;
+    if (player.team === TEAM_AZURE && state.surge > 0) {
+      bonus = state.surge * 0.06;
+      state.ball.surgeShot = state.surge >= 5;
+      state.ball.curve = state.ball.surgeShot ? (Math.sin(angle) >= 0 ? -1 : 1) * 150 : 0;
+      if (state.ball.surgeShot) {
+        state.crowd = Math.max(state.crowd, 0.8);
+        say(`${player.name} unleashes the Floodlight Surge shot.`);
+      } else {
+        say(`${player.name} shoots with surge power.`);
+      }
+      state.surge = 0;
+      state.passChain = 0;
+      state.passTrail = [];
+    } else {
+      state.ball.surgeShot = false;
+      state.ball.curve = 0;
+      say(`${player.name} lets fly for ${player.team === TEAM_AZURE ? 'Azure' : 'Ember'}.`);
+    }
+    const speed = (SHOT_BASE + SHOT_EXTRA * power) * (1 + bonus);
     state.ball.vx = Math.cos(angle) * speed;
     state.ball.vy = Math.sin(angle) * speed;
     state.ball.vz = lift ? SHOT_LIFT * (0.5 + power * 0.5) : 0;
@@ -160,6 +271,12 @@ export function createWorld(random, matchSeconds) {
       }
     }
     if (!best) return false;
+    state.stats[player.team].passesAtt += 1;
+    state.pendingPass = { team: player.team, from: player, target: best };
+    state.pendingShot = null;
+    if (player.team === TEAM_AZURE) {
+      if (state.passTrail.length === 0) state.passTrail.push({ x: player.x, y: player.y, age: 0 });
+    }
     const leadX = best.x + best.vx * 0.25;
     const leadY = best.y + best.vy * 0.25;
     const angle = Math.atan2(leadY - player.y, leadX - player.x);
@@ -190,7 +307,8 @@ export function createWorld(random, matchSeconds) {
     let speed = hasBall ? DRIBBLE_SPEED : PLAYER_SPEED;
     if (sprint && player.stamina > 12 && (dirX !== 0 || dirY !== 0)) {
       speed = SPRINT_SPEED;
-      player.stamina = Math.max(0, player.stamina - SPRINT_DRAIN * dt);
+      const drain = player.team === TEAM_AZURE && state.tactic === 'press' ? 1.25 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 0.8 : 1;
+      player.stamina = Math.max(0, player.stamina - SPRINT_DRAIN * drain * dt);
     } else {
       player.stamina = Math.min(100, player.stamina + SPRINT_REGEN * dt);
     }
@@ -226,7 +344,16 @@ export function createWorld(random, matchSeconds) {
         state.ball.vy = 0;
         state.ball.vz = 0;
         state.possession = player.team;
+        onTrap(player);
       } else {
+        if (state.pendingShot && state.pendingShot.team !== player.team) {
+          markOnTarget();
+          state.stats[player.team].saves += 1;
+          say(`${player.name} parries it away. What a save.`);
+          state.pendingShot = null;
+        }
+        state.ball.surgeShot = false;
+        state.ball.curve = 0;
         // Parry it hard and high so it clears the keeper instead of dropping
         // at his feet, where the loose-ball trap would catch it again.
         state.ball.vx = -state.ball.vx * 0.7;
@@ -263,7 +390,17 @@ export function createWorld(random, matchSeconds) {
           const away = Math.atan2(player.y - nearest.y, player.x - nearest.x);
           angle += Math.sin(away - angle) * 0.5;
         }
+        player.passTimer -= dt;
         const distGoal = Math.abs(goalX - player.x);
+        if (nearest && nearestDist < 78 && player.passTimer <= 0 && distGoal > AI_SHOOT_RANGE) {
+          const aimY = mouth.centre + (player.y < mouth.centre ? 95 : -95);
+          if (passBall(player, goalX, aimY)) {
+            onEvent('kick', 0.3);
+            player.passTimer = random.range(2.2, 3.4);
+            return;
+          }
+          player.passTimer = 0.8;
+        }
         const inFront = Math.abs(player.y - mouth.centre) < GOAL.mouth * 0.75;
         player.shootTimer -= dt;
         if (distGoal < AI_SHOOT_RANGE && inFront && player.shootTimer <= 0) {
@@ -281,14 +418,15 @@ export function createWorld(random, matchSeconds) {
       }
       // Support run: spread upfield of the carrier, toward the goal.
       const ahead = player.team === TEAM_AZURE ? 1 : -1;
-      tx = clamp(carrier.x + ahead * 150, PITCH.x + 60, PITCH.x + PITCH.width - 60);
+      const supportAhead = player.team === TEAM_AZURE && state.tactic === 'press' ? 195 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 95 : 150;
+      tx = clamp(carrier.x + ahead * supportAhead, PITCH.x + 60, PITCH.x + PITCH.width - 60);
       ty = clamp(carrier.y + (player.homeY - (PITCH.y + PITCH.height / 2)) * 0.9, PITCH.y + 50, PITCH.y + PITCH.height - 50);
     } else if (carrier) {
       // Defending: the two nearest press, the rest drop goal side.
       const pressers = state.players
         .filter((p) => p.team === player.team && p.role !== 'keeper')
         .sort((a, b) => distance(a, carrier) - distance(b, carrier))
-        .slice(0, 2);
+        .slice(0, player.team === TEAM_AZURE && state.tactic === 'press' ? 3 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 1 : 2);
       if (pressers.includes(player)) {
         tx = carrier.x;
         ty = carrier.y;
@@ -311,7 +449,8 @@ export function createWorld(random, matchSeconds) {
     const dy = ty - player.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 6) return;
-    const speed = sprint ? SPRINT_SPEED : PLAYER_SPEED * 0.82;
+    const tacticSpeed = player.team === TEAM_AZURE && state.tactic === 'press' ? 1.1 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 0.95 : 1;
+    const speed = (sprint ? SPRINT_SPEED : PLAYER_SPEED * 0.82) * tacticSpeed;
     const step = Math.min(dist, speed * dt);
     player.x = clamp(player.x + (dx / dist) * step, PITCH.x + 14, PITCH.x + PITCH.width - 14);
     player.y = clamp(player.y + (dy / dist) * step, PITCH.y + 14, PITCH.y + PITCH.height - 14);
@@ -320,7 +459,7 @@ export function createWorld(random, matchSeconds) {
   function tryTackle(player, dt) {
     player.tackleTimer = Math.max(0, player.tackleTimer - dt);
     const carrier = state.ball.carrier;
-    if (!carrier || carrier.team === player.team || player.tackleTimer > 0) return;
+    if (!carrier || carrier.team === player.team || player.tackleTimer > 0 || carrier.protectTimer > 0) return;
     if (distance(player, carrier) < PLAYER_RADIUS * 2 + 4) {
       player.tackleTimer = TACKLE_COOLDOWN;
       // Pop the ball past the tackler and keep the tackled player off it
@@ -333,6 +472,10 @@ export function createWorld(random, matchSeconds) {
       state.ball.noTrap = carrier;
       state.ball.noTrapTimer = 0.45;
       state.possession = null;
+      state.pendingPass = null;
+      state.pendingShot = null;
+      if (player.team === TEAM_AZURE) gainSurge(1, `${player.name} wins it back. Surge rises.`);
+      else loseAzurePossession(`${player.name} stops the Azure attack. Surge fades.`);
       onEvent('tackle');
     }
   }
@@ -354,6 +497,11 @@ export function createWorld(random, matchSeconds) {
     ball.vy *= damp;
     if (Math.abs(ball.vx) < 4) ball.vx = 0;
     if (Math.abs(ball.vy) < 4) ball.vy = 0;
+    if (ball.curve) {
+      const speed = Math.hypot(ball.vx, ball.vy) || 1;
+      ball.vx += (-ball.vy / speed) * ball.curve * dt;
+      ball.vy += (ball.vx / speed) * ball.curve * dt;
+    }
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     if (ball.z > 0 || ball.vz !== 0) {
@@ -383,6 +531,8 @@ export function createWorld(random, matchSeconds) {
             ball.vy -= 2 * dot * ny;
             ball.vx *= 0.85;
             ball.vy *= 0.85;
+            markOnTarget();
+            say('Off the post. The whole ground gasps.');
             onEvent('post');
           }
           ball.x = postX + nx * min;
@@ -396,12 +546,14 @@ export function createWorld(random, matchSeconds) {
     // Walls: bounce off the touchlines and the goal line outside the mouth.
     if (ball.x < PITCH.x + BALL_RADIUS) {
       if (!inMouth || ball.x < PITCH.x - GOAL.depth) {
+        if (!inMouth) state.pendingShot = null;
         ball.x = PITCH.x + BALL_RADIUS;
         ball.vx = Math.abs(ball.vx) * 0.55;
       }
     }
     if (ball.x > PITCH.x + PITCH.width - BALL_RADIUS) {
       if (!inMouth || ball.x > PITCH.x + PITCH.width + GOAL.depth) {
+        if (!inMouth) state.pendingShot = null;
         ball.x = PITCH.x + PITCH.width - BALL_RADIUS;
         ball.vx = -Math.abs(ball.vx) * 0.55;
       }
@@ -416,15 +568,18 @@ export function createWorld(random, matchSeconds) {
     }
     // A slow loose ball is trapped by the first player who reaches it, except
     // the player just tackled, who is kept off it briefly.
-    if (ball.z < 26 && Math.hypot(ball.vx, ball.vy) < 300) {
+    if (ball.z < 26 && Math.hypot(ball.vx, ball.vy) < 540) {
       for (const player of state.players) {
         if (player === ball.noTrap && ball.noTrapTimer > 0) continue;
+        const passTarget = state.pendingPass && state.pendingPass.target === player;
+        if (!passTarget && Math.hypot(ball.vx, ball.vy) >= 300) continue;
         if (distance(player, ball) < PLAYER_RADIUS + BALL_RADIUS + 2) {
           ball.carrier = player;
           ball.vx = 0;
           ball.vy = 0;
           ball.vz = 0;
           state.possession = player.team;
+          onTrap(player);
           break;
         }
       }
@@ -433,7 +588,12 @@ export function createWorld(random, matchSeconds) {
   }
 
   function onGoal(team) {
+    markOnTarget();
+    state.lastScorer = state.pendingShot && state.pendingShot.team === team ? state.pendingShot.shooter.name : null;
+    state.pendingShot = null;
+    state.pendingPass = null;
     state.score[team] += 1;
+    say(state.lastScorer ? `${state.lastScorer} scores. The floodlights flare.` : 'Goal under the floodlights.');
     state.lastGoal = team;
     state.crowd = 1;
     state.banner = 'GOAL!';
@@ -446,6 +606,7 @@ export function createWorld(random, matchSeconds) {
   }
 
   function fullTime() {
+    say(state.score.azure === state.score.ember ? 'Full time. Dead level under the lights.' : 'Full time. The night has a winner.');
     state.screen = SCREEN_FULLTIME;
     state.banner = '';
     state.clock = 0;
@@ -455,6 +616,17 @@ export function createWorld(random, matchSeconds) {
   function step(dt, input, actions) {
     state.crowd = Math.max(0, state.crowd - dt * 0.25);
     if (actions.has('help')) state.help = !state.help;
+    for (const [action, tactic, text] of [
+      ['tactic1', 'press', 'Azure switch to Press. Three hunt the ball.'],
+      ['tactic2', 'balanced', 'Azure settle into Balanced shape.'],
+      ['tactic3', 'counter', 'Azure drop into Counter. Sprint legs stay fresher.'],
+    ]) {
+      if (actions.has(action) && state.tactic !== tactic) {
+        state.tactic = tactic;
+        say(text);
+        onEvent('click');
+      }
+    }
     if (state.screen === SCREEN_TITLE) {
       if (actions.has('confirm')) {
         resetMatch();
@@ -499,6 +671,10 @@ export function createWorld(random, matchSeconds) {
 
     // Play: the clock runs, the active player is driven, the rest think.
     state.clock = Math.max(0, state.clock - dt);
+    if (state.ball.carrier) state.stats[state.ball.carrier.team].possession += dt;
+    for (const player of state.players) player.protectTimer = Math.max(0, player.protectTimer - dt);
+    for (const point of state.passTrail) point.age += dt;
+    state.passTrail = state.passTrail.filter((point) => point.age < 5);
     const active = state.players[state.activeIndex];
     const move = input.moveVector();
     const sprint = input.sprinting();

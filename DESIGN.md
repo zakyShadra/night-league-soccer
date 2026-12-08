@@ -41,8 +41,13 @@ moments. Team names, crests, kits and stadium art stay original.
 ## Broadcast UI
 
 - One angular scorebug carries original geometric crests, AZU, score, EMB and
-  clock. A thin momentum strip under it follows ball position and possession.
-- Controls sit in one compact bottom ticker. Help, pause, goal and full time
+  a 90-minute broadcast clock with half label. A thin momentum strip under it
+  follows ball position and possession.
+- Side chips carry real possession, shots, Floodlight Surge pips with shot
+  bonus, tactic, pass chain and best chain. The active player wears a name tag.
+- A one-line commentary ticker sits above compact controls. Full time shows a
+  real stats table. A referee and bench staff fill the stadium without turning
+  the pitch into a dashboard. Help, pause, goal and full time
   use the same 8px panel language, with team colour used as a slash or edge,
   never as a full gradient wash.
 - Goal and full time use large condensed uppercase type, confetti in team
@@ -56,5 +61,5 @@ moments. Team names, crests, kits and stadium art stay original.
   state. Floodlights stay steady enough for screenshots.
 - No external assets, fonts, images or network requests. Everything is canvas
   drawing from the existing state.
-- Keep the world, input and audio modules intact unless a visual state is
-  missing. Prefer renderer and screenshot staging changes over new systems.
+- Reuse existing state and systems first. New depth must be real, readable and
+  tested, with no fake stats or decorative clutter.

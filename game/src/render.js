@@ -36,9 +36,14 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-function formatClock(seconds) {
-  const total = Math.max(0, Math.ceil(seconds));
+function formatClock(state) {
+  const elapsed = clamp((state.matchSeconds - state.clock) / state.matchSeconds, 0, 1) * 90 * 60;
+  const total = Math.floor(elapsed);
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+function halfLabel(state) {
+  if (state.screen === SCREEN_FULLTIME) return 'FULL TIME';
+  return (state.matchSeconds - state.clock) / state.matchSeconds < 0.5 ? '1ST HALF' : '2ND HALF';
 }
 
 export function createRenderer(canvas) {
@@ -268,8 +273,13 @@ export function createRenderer(canvas) {
       ctx.fillStyle = TEAM_COLOR[team];
       ctx.fillRect(x, 644, 188, 4);
       for (let i = 0; i < 6; i += 1) {
+        const bx = x + 18 + i * 27;
+        ctx.fillStyle = SKIN[(i + (team === 'ember' ? 2 : 0)) % SKIN.length];
+        ctx.beginPath();
+        ctx.arc(bx + 6, 653, 4, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = i % 2 ? CREAM : TEAM_COLOR[team];
-        ctx.fillRect(x + 18 + i * 27, 654, 12, 9);
+        ctx.fillRect(bx, 657, 12, 8);
       }
     }
     ctx.fillStyle = '#050A18';
@@ -419,11 +429,12 @@ export function createRenderer(canvas) {
     const breathe = Math.sin(frame * 0.055 + seed) * (1 - Math.min(run, 1));
     const flip = Math.abs(player.vx || 0) > 8 ? Math.sign(player.vx) : player.team === 'azure' ? 1 : -1;
     const keeper = player.role === 'keeper';
+    const referee = player.role === 'referee';
     const skin = SKIN[seed % SKIN.length];
     const hair = ['#17110D', '#3B2416', '#6B4423', '#111111', '#2A1A12'][seed % 5];
-    const kit = keeper ? CREAM : TEAM_COLOR[player.team];
-    const trim = keeper ? TEAM_COLOR[player.team] : TEAM_TRIM[player.team];
-    const shorts = player.team === 'azure' ? '#0B2A4A' : '#431407';
+    const kit = referee ? '#111111' : keeper ? CREAM : TEAM_COLOR[player.team];
+    const trim = referee ? YELLOW : keeper ? TEAM_COLOR[player.team] : TEAM_TRIM[player.team];
+    const shorts = referee ? '#111111' : player.team === 'azure' ? '#0B2A4A' : '#431407';
     const bob = Math.abs(Math.cos(phase)) * run * 2.2 + breathe * 0.7 - (celebrate ? Math.abs(Math.sin(frame * 0.16 + seed)) * 4 : 0);
     const lean = clamp((player.vy || 0) / 1100, -0.16, 0.16) + flip * run * 0.07;
 
@@ -538,7 +549,8 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.clip();
     ctx.fillStyle = player.team === 'azure' ? 'rgba(255,255,255,0.92)' : CREAM;
-    if (player.team === 'azure') ctx.fillRect(X(-3), -16, X(6), 24);
+    if (referee) ctx.fillRect(X(-2), -16, X(4), 24);
+    else if (player.team === 'azure') ctx.fillRect(X(-3), -16, X(6), 24);
     else {
       ctx.beginPath();
       ctx.moveTo(X(-12), 5);
@@ -620,7 +632,19 @@ export function createRenderer(canvas) {
     }
     ctx.restore();
 
-    label(String(player.number), player.x, player.y - bob - 3, 12, player.team === 'azure' ? '#0B2A4A' : '#FFFFFF', 'center', 900, UI);
+    if (!referee) label(String(player.number), player.x, player.y - bob - 3, 12, player.team === 'azure' ? '#0B2A4A' : '#FFFFFF', 'center', 900, UI);
+    if (isActive && player.name) {
+      const tag = `${player.number} ${player.name.toUpperCase()}`;
+      ctx.font = `800 13px ${UI}`;
+      const tw = ctx.measureText(tag).width + 18;
+      pathPanel(player.x - tw / 2, player.y - 72, tw, 20, 6);
+      ctx.fillStyle = 'rgba(11,19,43,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = YELLOW;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      label(tag, player.x, player.y - 61, 13, '#FFFFFF', 'center', 800, UI);
+    }
     if (isActive && player.stamina < 99) {
       const w = 36;
       ctx.fillStyle = 'rgba(11,19,43,0.82)';
@@ -640,7 +664,7 @@ export function createRenderer(canvas) {
       const ux = ball.vx / speed;
       const uy = ball.vy / speed;
       for (let i = 5; i >= 1; i -= 1) {
-        ctx.fillStyle = `rgba(255,255,255,${0.05 + (5 - i) * 0.035})`;
+        ctx.fillStyle = ball.surgeShot ? `rgba(91,192,222,${0.16 + (5 - i) * 0.09})` : `rgba(255,255,255,${0.05 + (5 - i) * 0.035})`;
         ctx.beginPath();
         ctx.arc(drawX - ux * i * 11, drawY - uy * i * 11, BALL_RADIUS - i * 0.7, 0, Math.PI * 2);
         ctx.fill();
@@ -651,6 +675,12 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.ellipse(ball.x + offX + ball.z * 0.08, ball.y + 5 + offY, BALL_RADIUS * shrink + 2, 3.6 * shrink, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (ball.surgeShot) {
+      ctx.fillStyle = 'rgba(91,192,222,0.42)';
+      ctx.beginPath();
+      ctx.arc(drawX, drawY, BALL_RADIUS + 9 + Math.sin(frame * 0.6) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(drawX, drawY, BALL_RADIUS + 1, 0, Math.PI * 2);
@@ -695,7 +725,7 @@ export function createRenderer(canvas) {
     if (charging) {
       const w = 72;
       const x = player.x - w / 2;
-      const y = player.y - PLAYER_RADIUS - 34;
+      const y = player.y + 38;
       pathPanel(x - 3, y - 3, w + 6, 13, 5);
       ctx.fillStyle = 'rgba(11,19,43,0.88)';
       ctx.fill();
@@ -729,8 +759,8 @@ export function createRenderer(canvas) {
     ctx.moveTo(x + 398, y + 9);
     ctx.lineTo(x + 398, y + 42);
     ctx.stroke();
-    label(formatClock(state.clock), x + 486, y + 23, 34, YELLOW);
-    label(state.screen === SCREEN_FULLTIME ? 'FULL TIME' : 'NIGHT FINAL', x + 486, y + 43, 9, 'rgba(255,255,255,0.72)');
+    label(formatClock(state), x + 486, y + 23, 34, YELLOW);
+    label(halfLabel(state), x + 486, y + 43, 10, 'rgba(255,255,255,0.78)');
 
     const ballShare = clamp(0.5 + ((state.ball.x - 640) / PITCH.width) * 0.38
       + (state.possession === 'azure' ? 0.08 : state.possession === 'ember' ? -0.08 : 0), 0.08, 0.92);
@@ -742,26 +772,83 @@ export function createRenderer(canvas) {
     ctx.fillRect(x + 18 + (w - 36) * ballShare - 1, y + h - 8, 2, 8);
   }
 
+  function drawSideChips(state) {
+    const stats = state.stats;
+    const totalPossession = Math.max(1, stats.azure.possession + stats.ember.possession);
+    const possession = stats.azure.possession + stats.ember.possession < 0.01 ? 50 : Math.round((stats.azure.possession / totalPossession) * 100);
+    for (const x of [90, 950]) {
+      pathPanel(x, 8, 240, 54, 12);
+      ctx.fillStyle = 'rgba(11,19,43,0.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    label(`POS ${possession}%   SHOTS ${stats.azure.shots}-${stats.ember.shots}`, 210, 23, 16, '#FFFFFF');
+    label('SURGE', 122, 46, 13, TEAM_COLOR.azure, 'left');
+    for (let i = 0; i < 5; i += 1) {
+      ctx.beginPath();
+      ctx.arc(176 + i * 18, 46, 6, 0, Math.PI * 2);
+      ctx.fillStyle = i < state.surge ? (state.surge === 5 ? YELLOW : TEAM_COLOR.azure) : 'rgba(255,255,255,0.18)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.stroke();
+    }
+    label(state.surge === 5 ? 'READY' : `+${state.surge * 6}%`, 292, 46, 14, state.surge === 5 ? YELLOW : CREAM);
+    label(`TACTIC ${state.tactic.toUpperCase()}  1/2/3`, 1070, 23, 16, '#FFFFFF');
+    label(`CHAIN x${state.passChain}   BEST x${state.bestChain}`, 1070, 46, 15, CREAM);
+  }
+
+  function drawPassTrail(state) {
+    if (!state.passTrail || state.passTrail.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(91,192,222,0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(state.passTrail[0].x, state.passTrail[0].y + 12);
+    for (const point of state.passTrail.slice(1)) ctx.lineTo(point.x, point.y + 12);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const point of state.passTrail) {
+      ctx.fillStyle = 'rgba(250,204,21,0.8)';
+      ctx.beginPath();
+      ctx.arc(point.x, point.y + 12, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawReferee(state) {
+    const x = clamp(state.ball.x - 150, PITCH.x + 55, PITCH.x + PITCH.width - 55);
+    const y = clamp(state.ball.y + 155, PITCH.y + 55, PITCH.y + PITCH.height - 45);
+    drawPlayer({
+      team: 'azure', role: 'referee', number: 0, name: '', x, y,
+      vx: state.ball.vx * 0.25, vy: state.ball.vy * 0.2, stamina: 100,
+    }, false, false, false);
+  }
+
   function drawTicker(state, screen) {
     const x = 202;
-    const y = 668;
+    const y = 660;
     const w = 876;
-    pathPanel(x, y, w, 40, 12);
+    pathPanel(x, y, w, 50, 12);
     ctx.fillStyle = 'rgba(11,19,43,0.94)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.3)';
     ctx.stroke();
     ctx.fillStyle = YELLOW;
-    ctx.fillRect(x + 12, y + 9, 4, 22);
+    ctx.fillRect(x + 12, y + 8, 4, 34);
     const text = screen === SCREEN_PLAY
-      ? 'WASD MOVE    MOUSE AIM    HOLD CLICK / SPACE SHOOT    X PASS    SHIFT SPRINT    P PAUSE    H HELP'
+      ? 'WASD MOVE   MOUSE AIM   HOLD SHOOT   X PASS   SHIFT SPRINT   1/2/3 TACTIC   P PAUSE   H HELP'
       : screen === SCREEN_TITLE
         ? 'ENTER OR CLICK TO KICK OFF    H HELP    M MUTE'
         : screen === SCREEN_FULLTIME
           ? 'R OR ENTER TO PLAY AGAIN'
           : 'NIGHT LEAGUE    AZURE VS EMBER';
-    label(text, 640, y + 21, 17, 'rgba(255,255,255,0.92)');
-    if (state.muted) label('MUTED', x + w - 48, y + 21, 14, YELLOW);
+    label(state.commentary || 'Night League Final', 640, y + 15, 17, CREAM);
+    label(text, 640, y + 37, 14, 'rgba(255,255,255,0.88)');
+    if (state.muted) label('MUTED', x + w - 48, y + 15, 14, YELLOW);
   }
 
   function drawConfetti(team) {
@@ -793,15 +880,16 @@ export function createRenderer(canvas) {
     ctx.fillRect(430, 258, 150, 5);
     ctx.fillStyle = TEAM_COLOR.ember;
     ctx.fillRect(700, 258, 150, 5);
-    label('FIVE A SIDE. TWO MINUTES. ONE FLOODLIT PITCH.', 640, 288, 21, 'rgba(255,255,255,0.9)');
-    label('PRESS ENTER OR CLICK TO KICK OFF', 640, 328, 24, YELLOW);
+    label('FIVE A SIDE. TWO MINUTES. ONE FLOODLIT PITCH.', 640, 284, 21, 'rgba(255,255,255,0.9)');
+    label('BUILD FLOODLIGHT SURGE WITH PASSES, TACKLES AND SHOTS ON TARGET', 640, 308, 16, TEAM_COLOR.azure);
+    label('PRESS ENTER OR CLICK TO KICK OFF', 640, 336, 24, YELLOW);
   }
 
   function drawGoalBanner(state) {
     const accent = TEAM_COLOR[state.lastGoal] || YELLOW;
     panel(300, 242, 680, 172, accent);
     label('GOAL!', 640, 305, 96, accent);
-    const scorer = state.lastGoal === 'azure' ? TEAM_NAME.azure : TEAM_NAME.ember;
+    const scorer = state.lastScorer || (state.lastGoal === 'azure' ? TEAM_NAME.azure : TEAM_NAME.ember);
     label(`${scorer.toUpperCase()} SCORES    ${TEAM_LABEL.azure} ${state.score.azure} - ${state.score.ember} ${TEAM_LABEL.ember}`, 640, 375, 30, '#FFFFFF');
   }
 
@@ -810,14 +898,34 @@ export function createRenderer(canvas) {
     const emb = state.score.ember;
     const winner = azu > emb ? 'azure' : azu < emb ? 'ember' : null;
     const result = winner ? `${TEAM_NAME[winner].toUpperCase()} WINS THE NIGHT` : 'DEAD LEVEL UNDER THE LIGHTS';
-    panel(292, 150, 696, 318, winner ? TEAM_COLOR[winner] : YELLOW);
-    label('FULL TIME', 640, 190, 20, CREAM);
-    label(result, 640, 242, 52, winner ? TEAM_COLOR[winner] : YELLOW);
-    crest('azure', 408, 326, 30);
-    crest('ember', 872, 326, 30);
-    label(`${TEAM_LABEL.azure} ${azu} - ${emb} ${TEAM_LABEL.ember}`, 640, 326, 62, '#FFFFFF');
-    label(`AZURE ${azu} ${azu === 1 ? 'GOAL' : 'GOALS'}    EMBER ${emb} ${emb === 1 ? 'GOAL' : 'GOALS'}`, 640, 386, 22, 'rgba(255,255,255,0.88)');
-    label('PRESS R OR ENTER TO PLAY AGAIN', 640, 432, 24, YELLOW);
+    panel(292, 126, 696, 372, winner ? TEAM_COLOR[winner] : YELLOW);
+    label('FULL TIME', 640, 158, 19, CREAM);
+    label(result, 640, 202, 48, winner ? TEAM_COLOR[winner] : YELLOW);
+    crest('azure', 430, 262, 26);
+    crest('ember', 850, 262, 26);
+    label(`${TEAM_LABEL.azure} ${azu} - ${emb} ${TEAM_LABEL.ember}`, 640, 262, 56, '#FFFFFF');
+    const a = state.stats.azure;
+    const e = state.stats.ember;
+    const possession = Math.round((a.possession / Math.max(1, a.possession + e.possession)) * 100);
+    const rows = [
+      [`${possession}%`, 'POSSESSION', `${100 - possession}%`],
+      [`${a.passesComp}/${a.passesAtt}`, 'PASSES', `${e.passesComp}/${e.passesAtt}`],
+      [`${a.shots}`, 'SHOTS', `${e.shots}`],
+      [`${a.onTarget}`, 'ON TARGET', `${e.onTarget}`],
+      [`${a.saves}`, 'SAVES', `${e.saves}`],
+      [`x${state.bestChain}`, 'BEST AZURE CHAIN', '-'],
+    ];
+    rows.forEach(([left, name, right], i) => {
+      const y = 316 + i * 25;
+      if (i % 2 === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillRect(392, y - 11, 496, 22);
+      }
+      label(left, 500, y, 18, TEAM_COLOR.azure);
+      label(name, 640, y, 15, 'rgba(255,255,255,0.82)');
+      label(right, 780, y, 18, TEAM_COLOR.ember);
+    });
+    label('PRESS R OR ENTER TO PLAY AGAIN', 640, 476, 22, YELLOW);
   }
 
   function drawPaused() {
@@ -829,8 +937,8 @@ export function createRenderer(canvas) {
   }
 
   function drawHelp() {
-    panel(330, 132, 620, 448);
-    label('HOW TO PLAY', 640, 178, 42, YELLOW);
+    panel(330, 108, 620, 496);
+    label('HOW TO PLAY', 640, 150, 42, YELLOW);
     const rows = [
       ['MOVE', 'WASD or Arrow Keys'],
       ['AIM', 'Mouse'],
@@ -839,14 +947,16 @@ export function createRenderer(canvas) {
       ['SPRINT', 'Shift, stamina shown below you'],
       ['CONTROL', 'Yellow ring and marker'],
       ['DEFENCE', 'Control switches to nearest Azure player'],
+      ['SURGE', 'Passes, tackles, shots on target light pips'],
+      ['TACTIC', '1 Press, 2 Balanced, 3 Counter'],
       ['MATCH', 'P pause, M mute, R restart, H help'],
     ];
     rows.forEach(([key, value], i) => {
-      const y = 228 + i * 38;
+      const y = 198 + i * 36;
       label(key, 420, y, 19, TEAM_COLOR.azure, 'left');
       label(value, 555, y, 19, '#FFFFFF', 'left', 600, UI);
     });
-    label('PRESS H TO CLOSE', 640, 548, 20, YELLOW);
+    label('PRESS H TO CLOSE', 640, 578, 20, YELLOW);
   }
 
   function drawVignette() {
@@ -866,13 +976,15 @@ export function createRenderer(canvas) {
     const ripple = screen === SCREEN_GOAL ? Math.max(0.25, state.crowd || 0) : 0;
     drawGoal(PITCH.x, 295, 445, state.lastGoal === 'ember' ? ripple : 0);
     drawGoal(PITCH.x + PITCH.width, 295, 445, state.lastGoal === 'azure' ? ripple : 0);
+    drawPassTrail(state);
+    drawReferee(state);
     const active = state.players[state.activeIndex];
     const winner = state.score.azure > state.score.ember ? 'azure' : state.score.ember > state.score.azure ? 'ember' : null;
     const ordered = [...state.players].sort((a, b) => a.y - b.y);
     for (const player of ordered) {
       const celebrate = (screen === SCREEN_GOAL && player.team === state.lastGoal)
         || (screen === SCREEN_FULLTIME && player.team === winner);
-      drawPlayer(player, player === active && screen !== SCREEN_TITLE, state.ball.carrier === player, celebrate);
+      drawPlayer(player, player === active && screen === SCREEN_PLAY, state.ball.carrier === player, celebrate);
     }
     drawBall(state.ball);
     if (screen === SCREEN_PLAY && active && state.ball.carrier === active) {
@@ -885,6 +997,7 @@ export function createRenderer(canvas) {
       if (!winner) drawConfetti('ember');
     }
     drawScoreboard(state);
+    drawSideChips(state);
     if (screen === SCREEN_TITLE) drawTitle();
     if (screen === SCREEN_GOAL) drawGoalBanner(state);
     if (screen === SCREEN_FULLTIME) drawFulltime(state);
