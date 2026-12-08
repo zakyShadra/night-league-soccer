@@ -13,9 +13,9 @@ export const SCREEN_FULLTIME = 'fulltime';
 export const EVENT_GOAL = 1;
 export const EVENT_FULLTIME = 2;
 
-const NAMES_AZURE = ['Raka', 'Bimo', 'Sena', 'Arka', 'Dara', 'Lana', 'Rian'];
-const NAMES_EMBER = ['Vega', 'Nico', 'Milo', 'Saka', 'Tara', 'Kian', 'Rafi'];
-const NUMBERS = [1, 2, 4, 6, 9, 11, 7];
+const NAMES_AZURE = ['Raka', 'Bimo', 'Arka', 'Lana', 'Dara'];
+const NAMES_EMBER = ['Vega', 'Nico', 'Kian', 'Rafi', 'Tara'];
+const NUMBERS = [1, 4, 7, 11, 9];
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -32,12 +32,10 @@ function formation(team, random) {
   const centreY = PITCH.y + PITCH.height / 2;
   const spots = [
     { x: mid - sign * 480, y: centreY, role: 'keeper' },
-    { x: mid - sign * 340, y: centreY - 165, role: 'defender' },
-    { x: mid - sign * 350, y: centreY, role: 'defender' },
-    { x: mid - sign * 340, y: centreY + 165, role: 'defender' },
-    { x: mid - sign * 180, y: centreY - 120, role: 'forward' },
-    { x: mid - sign * 180, y: centreY + 120, role: 'forward' },
-    { x: mid - sign * 95, y: centreY, role: 'forward' },
+    { x: mid - sign * 335, y: centreY, role: 'defender' },
+    { x: mid - sign * 185, y: centreY - 140, role: 'midfielder' },
+    { x: mid - sign * 185, y: centreY + 140, role: 'midfielder' },
+    { x: mid - sign * 90, y: centreY, role: 'forward' },
   ];
   const names = team === TEAM_AZURE ? NAMES_AZURE : NAMES_EMBER;
   return spots.map((spot, i) => ({
@@ -472,7 +470,7 @@ export function createWorld(random, matchSeconds) {
       const pressers = state.players
         .filter((p) => p.team === player.team && p.role !== 'keeper')
         .sort((a, b) => distance(a, carrier) - distance(b, carrier))
-        .slice(0, player.team === TEAM_AZURE && state.tactic === 'press' ? 3 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 1 : 2);
+        .slice(0, player.team === TEAM_AZURE && state.tactic === 'press' ? 2 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 1 : 2);
       if (pressers.includes(player)) {
         const carrierDist = distance(player, carrier);
         if (carrierDist > 52 && carrierDist < 108 && player.slideCooldown <= 0 && random.next() < dt * 0.32) {
@@ -767,7 +765,7 @@ export function createWorld(random, matchSeconds) {
     state.crowd = Math.max(0, state.crowd - dt * 0.25);
     if (actions.has('help')) state.help = !state.help;
     for (const [action, tactic, text] of [
-      ['tactic1', 'press', 'Azure City switch to Press. Three hunt the ball.'],
+      ['tactic1', 'press', 'Azure City switch to Press. Two hunt the ball.'],
       ['tactic2', 'balanced', 'Azure City settle into Balanced shape.'],
       ['tactic3', 'counter', 'Azure City drop into Counter. Sprint legs stay fresher.'],
     ]) {

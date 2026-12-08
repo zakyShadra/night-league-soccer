@@ -171,7 +171,7 @@ export function createHud(canvas) {
       ctx.stroke();
     }
     label(state.surge === 5 ? 'READY' : `+${state.surge * 6}%`, 292, 46, 14, state.surge === 5 ? YELLOW : CREAM);
-    label(`${state.tactic.toUpperCase()} · 1-3-2-1 · 1/2/3`, 1070, 23, 15, '#FFFFFF');
+    label(`${state.tactic.toUpperCase()} · 1-2-1 · 1/2/3`, 1070, 23, 15, '#FFFFFF');
     label(`CHAIN x${state.passChain}   BEST x${state.bestChain}`, 1070, 46, 15, CREAM);
   }
 
@@ -333,7 +333,7 @@ export function createHud(canvas) {
     ctx.fillRect(430, 230, 150, 5);
     ctx.fillStyle = TEAM_COLOR.ember;
     ctx.fillRect(700, 230, 150, 5);
-    label('SEVEN A SIDE. TWO MINUTES. ONE FLOODLIT PITCH.', 640, 256, 21, 'rgba(255,255,255,0.9)');
+    label('FIVE A SIDE. TWO MINUTES. ONE FLOODLIT PITCH.', 640, 256, 21, 'rgba(255,255,255,0.9)');
     label('BUILD FLOODLIGHT SURGE WITH PASSES, TACKLES AND SHOTS ON TARGET', 640, 280, 16, TEAM_COLOR.azure);
     label('PRESS ENTER OR CLICK TO KICK OFF', 640, 308, 24, YELLOW);
   }

@@ -1,6 +1,6 @@
 # Azure City vs Ember United design system
 
-Direction: a televised night final, not a generic neon dashboard. The design
+Direction: a televised five-a-side night final in a readable 1-2-1 shape, not a generic neon dashboard. The design
 uses design-md-studio references as token sources: Sunset Fusion for the dusk
 navy, sky blue and sunset orange palette; the dark console chapter structure
 for quiet chrome and 8px panels; athletic uppercase display type for match

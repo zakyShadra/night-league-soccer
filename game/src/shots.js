@@ -30,7 +30,7 @@ export function stageShot(name, world) {
     Object.assign(state.stats.azure, { possession: 49, passesAtt: 22, passesComp: 18, shots: 6, onTarget: 4, saves: 2, corners: 3, throws: 4, tackles: 7, slides: 3, fouls: 1, cards: 0 });
     Object.assign(state.stats.ember, { possession: 35, passesAtt: 19, passesComp: 14, shots: 5, onTarget: 3, saves: 3, corners: 2, throws: 5, tackles: 6, slides: 4, fouls: 2, cards: 1 });
     const forward = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 9);
-    const mate = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 11);
+    const mate = state.players.find((p) => p.team === 'azure' && p.number === 11);
     const defender = state.players.find((p) => p.team === 'ember' && p.role === 'defender' && p.number === 4);
     forward.x = PITCH.x + PITCH.width - 320;
     forward.y = PITCH.y + PITCH.height / 2 - 40;
