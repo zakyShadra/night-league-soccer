@@ -1,0 +1,60 @@
+# Azure vs Ember design system
+
+Direction: a televised night final, not a generic neon dashboard. The design
+uses design-md-studio references as token sources: Sunset Fusion for the dusk
+navy, sky blue and sunset orange palette; the dark console chapter structure
+for quiet chrome and 8px panels; athletic uppercase display type for match
+moments. Team names, crests, kits and stadium art stay original.
+
+## Tokens
+
+- Night base: `#0B132B`
+- Stadium deep: `#1C2541`
+- Stadium slate: `#3A506B`
+- Azure: `#5BC0DE`, deep Azure: `#0070D1`
+- Ember: `#F97316`, deep Ember: `#D97706`
+- Broadcast cream: `#F4D6B0`
+- Ink: `#111111`, paper: `#FFFFFF`
+- Pitch dark: `#0B3D2E`, pitch mid: `#10543C`, pitch light: `#177245`
+- Warning and active marker: `#FACC15`
+- Panel radius: 8px. Scorebug corners are clipped, not pill shaped.
+- Hairlines: 1px to 2px, white at 18 to 55 percent opacity.
+- Display type: `"Arial Narrow", "Liberation Sans Narrow", "Noto Sans Condensed", sans-serif`, uppercase, tight leading.
+- UI type: `Inter, "Noto Sans", system-ui, sans-serif`.
+- Scores and clock use tabular figures where the font supports them.
+
+## Scene
+
+- The pitch is the hero. Surrounding space becomes stadium depth: tiered
+  crowd, LED boards with original team words, dugout blocks, floodlight rigs
+  and a subtle vignette. No empty black frame.
+- Grass has mowing bands, fine deterministic texture, worn centre and penalty
+  areas, and brighter line work. Texture must not reduce ball readability.
+- Goals have depth, a visible net grid, bright posts and a short net ripple on
+  a goal.
+- Players read as directional footballers from above: head, shoulders, kit
+  stripe, shorts, animated legs, number and contact shadow. Goalkeepers get a
+  distinct kit. The controlled player keeps a yellow ring and marker.
+- The ball has panel markings, spin, a height shadow and a short trail on a
+  fast shot or pass.
+
+## Broadcast UI
+
+- One angular scorebug carries original geometric crests, AZU, score, EMB and
+  clock. A thin momentum strip under it follows ball position and possession.
+- Controls sit in one compact bottom ticker. Help, pause, goal and full time
+  use the same 8px panel language, with team colour used as a slash or edge,
+  never as a full gradient wash.
+- Goal and full time use large condensed uppercase type, confetti in team
+  colours and crowd lift. The score remains readable at thumbnail size.
+- Team identity never relies on colour alone: labels, crest shapes, kit stripes
+  and numbers stay visible.
+
+## Motion and limits
+
+- Run cycle follows player velocity. Crowd lift follows the existing crowd
+  state. Floodlights stay steady enough for screenshots.
+- No external assets, fonts, images or network requests. Everything is canvas
+  drawing from the existing state.
+- Keep the world, input and audio modules intact unless a visual state is
+  missing. Prefer renderer and screenshot staging changes over new systems.

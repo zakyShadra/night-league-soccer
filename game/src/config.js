@@ -10,8 +10,8 @@ export const TEAM_AZURE = 'azure';
 export const TEAM_EMBER = 'ember';
 export const TEAM_LABEL = { azure: 'AZU', ember: 'EMB' };
 export const TEAM_NAME = { azure: 'Azure', ember: 'Ember' };
-export const TEAM_COLOR = { azure: '#22d3ee', ember: '#fb923c' };
-export const TEAM_TRIM = { azure: '#ffffff', ember: '#7f1d1d' };
+export const TEAM_COLOR = { azure: '#5BC0DE', ember: '#F97316' };
+export const TEAM_TRIM = { azure: '#FFFFFF', ember: '#7C2D12' };
 
 /** How fast a player runs, and how much faster a sprint is. */
 export const PLAYER_SPEED = 215;
