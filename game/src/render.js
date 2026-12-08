@@ -412,132 +412,221 @@ export function createRenderer(canvas) {
 
   function drawPlayer(player, isActive, isCarrier, celebrate) {
     const speed = Math.hypot(player.vx || 0, player.vy || 0);
-    const facing = speed > 8
-      ? Math.atan2(player.vy, player.vx)
-      : player.role === 'keeper'
-        ? (player.team === 'azure' ? 0 : Math.PI)
-        : (player.team === 'azure' ? 0 : Math.PI);
-    const stride = clamp(speed / 220, 0, 1.25);
-    const phase = frame * (0.22 + stride * 0.24) + player.number * 1.7;
-    const swing = Math.sin(phase) * (3 + stride * 7);
+    const run = clamp(speed / 240, 0, 1.2);
+    const seed = player.number + (player.team === 'ember' ? 17 : 0);
+    const phase = frame * (0.16 + run * 0.34) + seed * 1.93;
+    const swing = Math.sin(phase);
+    const breathe = Math.sin(frame * 0.055 + seed) * (1 - Math.min(run, 1));
+    const flip = Math.abs(player.vx || 0) > 8 ? Math.sign(player.vx) : player.team === 'azure' ? 1 : -1;
+    const keeper = player.role === 'keeper';
+    const skin = SKIN[seed % SKIN.length];
+    const hair = ['#17110D', '#3B2416', '#6B4423', '#111111', '#2A1A12'][seed % 5];
+    const kit = keeper ? CREAM : TEAM_COLOR[player.team];
+    const trim = keeper ? TEAM_COLOR[player.team] : TEAM_TRIM[player.team];
+    const shorts = player.team === 'azure' ? '#0B2A4A' : '#431407';
+    const bob = Math.abs(Math.cos(phase)) * run * 2.2 + breathe * 0.7 - (celebrate ? Math.abs(Math.sin(frame * 0.16 + seed)) * 4 : 0);
+    const lean = clamp((player.vy || 0) / 1100, -0.16, 0.16) + flip * run * 0.07;
 
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
-    ctx.ellipse(player.x + 3, player.y + 13, 17, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(player.x + 3, player.y + 25, 18 + run * 3, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (isActive) {
-      ctx.strokeStyle = YELLOW;
-      ctx.lineWidth = 3;
+    if (isActive || isCarrier) {
+      ctx.strokeStyle = isActive ? YELLOW : 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = isActive ? 3 : 2;
       ctx.beginPath();
-      ctx.ellipse(player.x, player.y + 3, 22, 17, 0, 0, Math.PI * 2);
+      ctx.ellipse(player.x, player.y + 24, isActive ? 24 : 20, 8, 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    if (isActive) {
       ctx.fillStyle = YELLOW;
       ctx.beginPath();
-      ctx.moveTo(player.x, player.y - 31);
-      ctx.lineTo(player.x - 7, player.y - 21);
-      ctx.lineTo(player.x + 7, player.y - 21);
+      ctx.moveTo(player.x, player.y - 38);
+      ctx.lineTo(player.x - 7, player.y - 48);
+      ctx.lineTo(player.x + 7, player.y - 48);
       ctx.closePath();
       ctx.fill();
     }
-    if (isCarrier) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(player.x, player.y + 3, 19, 15, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
 
     ctx.save();
-    ctx.translate(player.x, player.y);
-    ctx.rotate(facing);
-    // Legs and boots behind the torso, driven by real velocity.
+    ctx.translate(player.x, player.y - bob);
+    ctx.scale(1.12, 1.12);
+    ctx.rotate(lean);
     ctx.lineCap = 'round';
-    for (const side of [-1, 1]) {
-      const step = side * swing;
-      ctx.strokeStyle = SKIN[player.number % SKIN.length];
-      ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    const X = (value) => value * flip;
+
+    function limb(points, color, width) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
       ctx.beginPath();
-      ctx.moveTo(-7, side * 5);
-      ctx.lineTo(-17 - Math.abs(step) * 0.35, side * 8 + step * 0.35);
+      ctx.moveTo(X(points[0][0]), points[0][1]);
+      for (let i = 1; i < points.length; i += 1) ctx.lineTo(X(points[i][0]), points[i][1]);
       ctx.stroke();
+    }
+    function boot(x, y) {
       ctx.fillStyle = '#111111';
       ctx.beginPath();
-      ctx.ellipse(-19 - Math.abs(step) * 0.35, side * 8 + step * 0.35, 4, 2.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(X(x), y, 5.2, 2.7, flip * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = trim;
+      ctx.fillRect(X(x) - 3, y - 2.4, 6, 1.6);
+    }
+    function leg(side, far) {
+      const stride = celebrate ? side * 4 : swing * side * (4 + run * 10);
+      const lift = celebrate ? 0 : Math.max(0, Math.cos(phase + (side > 0 ? 0 : Math.PI))) * run * 5;
+      const hip = [side * 5, 9];
+      const knee = [side * 6 + stride * 0.55, 17 - lift * 0.45];
+      const foot = [side * 6 + stride, 25 - lift];
+      limb([hip, knee], far ? skin : skin, 5.2);
+      limb([knee, foot], far ? trim : '#FFFFFF', 4.4);
+      boot(foot[0] + flip * 2, foot[1] + 1);
+    }
+    function arm(side, far) {
+      const shoulder = [side * 10, -10 + breathe * 0.4];
+      let elbow;
+      let hand;
+      if (celebrate) {
+        elbow = [side * 15, -18];
+        hand = [side * 18, -29 - Math.sin(frame * 0.18 + seed + side) * 2];
+      } else if (keeper) {
+        elbow = [side * 15, -3];
+        hand = [side * 18, 5 + breathe];
+      } else {
+        const reach = -swing * side * (2 + run * 7);
+        elbow = [side * 14 + reach * 0.45, -2];
+        hand = [side * 13 + reach, 7 - run * 2];
+      }
+      limb([shoulder, elbow], far ? trim : kit, 5);
+      limb([elbow, hand], skin, 4.2);
+      ctx.fillStyle = keeper ? YELLOW : skin;
+      ctx.beginPath();
+      ctx.arc(X(hand[0]), hand[1], keeper ? 4.6 : 3.1, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Arms: swinging while running, raised for a scorer or winning side.
-    ctx.strokeStyle = SKIN[(player.number + 2) % SKIN.length];
-    ctx.lineWidth = 3.5;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(3, side * 12);
-      if (celebrate) ctx.lineTo(12, side * 19);
-      else ctx.lineTo(-1 - side * swing * 0.35, side * 16);
-      ctx.stroke();
-    }
-    // Shorts, shoulders and kit.
-    ctx.fillStyle = player.team === 'azure' ? '#0B2A4A' : '#431407';
+
+    leg(-1, true);
+    arm(-1, true);
+
+    // Shorts and tapered torso give the sprite a human silhouette.
+    ctx.fillStyle = shorts;
     ctx.beginPath();
-    ctx.ellipse(-8, 0, 9, 11, 0, 0, Math.PI * 2);
+    ctx.moveTo(-10, 3);
+    ctx.lineTo(10, 3);
+    ctx.lineTo(9, 14);
+    ctx.lineTo(2, 14);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-2, 14);
+    ctx.lineTo(-9, 14);
+    ctx.closePath();
     ctx.fill();
-    const keeper = player.role === 'keeper';
-    ctx.fillStyle = keeper ? CREAM : TEAM_COLOR[player.team];
+    ctx.fillStyle = trim;
+    ctx.fillRect(-10, 3, 20, 2.4);
+
+    const torso = ctx.createLinearGradient(-12, -14, 12, 6);
+    torso.addColorStop(0, kit);
+    torso.addColorStop(0.58, kit);
+    torso.addColorStop(1, trim);
+    ctx.fillStyle = torso;
     ctx.beginPath();
-    ctx.ellipse(1, 0, 16, 14.5, 0, 0, Math.PI * 2);
+    ctx.moveTo(X(-11), -12);
+    ctx.quadraticCurveTo(0, -16 - breathe * 0.5, X(11), -12);
+    ctx.lineTo(X(8), 5);
+    ctx.quadraticCurveTo(0, 8, X(-8), 5);
+    ctx.closePath();
     ctx.fill();
     ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(1, 0, 16, 14.5, 0, 0, Math.PI * 2);
     ctx.clip();
-    if (player.team === 'azure') {
-      ctx.fillStyle = keeper ? TEAM_COLOR.azure : '#FFFFFF';
-      ctx.fillRect(-3, -15, 7, 30);
-      ctx.fillStyle = '#0070D1';
-      ctx.fillRect(4, -15, 3, 30);
-    } else {
-      ctx.fillStyle = keeper ? TEAM_COLOR.ember : TEAM_TRIM.ember;
+    ctx.fillStyle = player.team === 'azure' ? 'rgba(255,255,255,0.92)' : CREAM;
+    if (player.team === 'azure') ctx.fillRect(X(-3), -16, X(6), 24);
+    else {
       ctx.beginPath();
-      ctx.moveTo(-13, 13);
-      ctx.lineTo(5, -15);
-      ctx.lineTo(13, -15);
-      ctx.lineTo(-4, 15);
+      ctx.moveTo(X(-12), 5);
+      ctx.lineTo(X(4), -16);
+      ctx.lineTo(X(11), -16);
+      ctx.lineTo(X(-4), 7);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = CREAM;
-      ctx.fillRect(-12, -3, 27, 4);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(X(5), -16, X(7), 24);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    for (const fold of [-7, 0, 7]) {
+      ctx.beginPath();
+      ctx.moveTo(X(fold), -11);
+      ctx.quadraticCurveTo(X(fold + swing * 1.5), -2, X(fold * 0.75), 5);
+      ctx.stroke();
     }
     ctx.restore();
-    ctx.strokeStyle = 'rgba(5,10,24,0.55)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(5,10,24,0.5)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.ellipse(1, 0, 16, 14.5, 0, 0, Math.PI * 2);
+    ctx.moveTo(X(-11), -12);
+    ctx.quadraticCurveTo(0, -16 - breathe * 0.5, X(11), -12);
+    ctx.lineTo(X(8), 5);
+    ctx.quadraticCurveTo(0, 8, X(-8), 5);
+    ctx.closePath();
     ctx.stroke();
-    // Head and hair sit ahead of the shoulders.
-    ctx.fillStyle = SKIN[player.number % SKIN.length];
+    ctx.strokeStyle = trim;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(10, 0, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = player.number % 3 === 0 ? '#3B2416' : '#111111';
+    ctx.arc(0, -13, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    leg(1, false);
+    arm(1, false);
+
+    // Neck, head, ears and deterministic hair styles.
+    ctx.fillStyle = skin;
+    ctx.fillRect(-3, -18, 6, 6);
     ctx.beginPath();
-    ctx.arc(8.5, 0, 6.2, Math.PI * 0.55, Math.PI * 1.45);
+    ctx.arc(-6.4, -21, 2, 0, Math.PI * 2);
+    ctx.arc(6.4, -21, 2, 0, Math.PI * 2);
     ctx.fill();
-    if (keeper) {
-      ctx.fillStyle = YELLOW;
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.arc(celebrate ? 14 : -2, side * (celebrate ? 20 : 17), 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    ctx.beginPath();
+    ctx.arc(0, -22, 6.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath();
+    ctx.arc(X(3.8), -20, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hair;
+    const style = seed % 4;
+    if (style === 0) {
+      ctx.beginPath();
+      ctx.arc(0, -24.5, 6.7, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(0, -28.5, -6.7, -24.5);
+      ctx.fill();
+    } else if (style === 1) {
+      ctx.beginPath();
+      ctx.ellipse(0, -27, 5.8, 3.4, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(X(-5), -28, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (style === 2) {
+      ctx.beginPath();
+      ctx.moveTo(-3, -27);
+      ctx.quadraticCurveTo(0, -34, 4, -27);
+      ctx.quadraticCurveTo(0, -25, -3, -27);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(X(-1.5), -24, 6.4, Math.PI * 0.95, Math.PI * 1.95);
+      ctx.lineTo(X(4), -22);
+      ctx.quadraticCurveTo(0, -27, X(-7), -22);
+      ctx.fill();
     }
     ctx.restore();
 
-    label(String(player.number), player.x - Math.cos(facing) * 4, player.y - Math.sin(facing) * 4 + 0.5, 13, '#111111', 'center', 900, UI);
+    label(String(player.number), player.x, player.y - bob - 3, 12, player.team === 'azure' ? '#0B2A4A' : '#FFFFFF', 'center', 900, UI);
     if (isActive && player.stamina < 99) {
       const w = 36;
       ctx.fillStyle = 'rgba(11,19,43,0.82)';
-      ctx.fillRect(player.x - w / 2, player.y + 22, w, 5);
+      ctx.fillRect(player.x - w / 2, player.y + 31, w, 5);
       ctx.fillStyle = player.stamina > 30 ? '#4ADE80' : '#F87171';
-      ctx.fillRect(player.x - w / 2, player.y + 22, w * (player.stamina / 100), 5);
+      ctx.fillRect(player.x - w / 2, player.y + 31, w * (player.stamina / 100), 5);
     }
   }
 
