@@ -23,7 +23,7 @@ export function stageShot(name, world) {
     state.tactic = 'press';
     state.commentary = 'Dara drives at the box. One more surge pip lights the shot.';
     state.log = [
-      { at: 35.5, text: state.commentary },
+      { at: 35.5, text: 'Dara drives at the box. Surge rising.' },
       { at: 42.6, text: 'Tara levels it for Ember United.' },
       { at: 51.2, text: 'Corner to Azure City. Surge is building.' },
     ];
@@ -51,7 +51,19 @@ export function stageShot(name, world) {
     azureSeven.y = PITCH.y + PITCH.height / 2 + 165;
     emberSeven.x = PITCH.x + PITCH.width / 2 + 210;
     emberSeven.y = PITCH.y + PITCH.height / 2 - 150;
-    jitter(world, 14);
+    const coverSpots = {
+      'azure-1': [150, 370], 'azure-4': [390, 300], 'azure-7': [550, 500],
+      'azure-11': [650, 515], 'azure-9': [870, 330], 'ember-1': [1130, 370],
+      'ember-4': [925, 378], 'ember-7': [850, 190], 'ember-11': [690, 245],
+      'ember-9': [520, 355],
+    };
+    for (const player of state.players) {
+      const spot = coverSpots[`${player.team}-${player.number}`];
+      player.x = spot[0];
+      player.y = spot[1];
+    }
+    state.ball.x = forward.x;
+    state.ball.y = forward.y;
     state.passTrail = [
       { x: azureSeven.x, y: azureSeven.y, age: 1.6 },
       { x: mate.x, y: mate.y, age: 0.8 },

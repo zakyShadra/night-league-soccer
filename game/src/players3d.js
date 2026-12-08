@@ -205,17 +205,17 @@ export function buildPlayerModel(player, index) {
   const back = new THREE.MeshLambertMaterial({ map: kitTexture(player, true) });
   const sideKit = new THREE.MeshLambertMaterial({ map: kitTexture(player, false, true) });
   const torso = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 0.46, 0.27),
+    new THREE.BoxGeometry(0.47, 0.5, 0.27),
     [sideKit, sideKit, shirtMat, shortsMat, front, back],
   );
-  torso.position.y = 0.86;
+  torso.position.y = 0.88;
   torso.castShadow = true;
   body.add(torso);
   body.add(box(0.46, 0.22, 0.29, shortsMat, 0, 0.58, 0));
 
   const head = new THREE.Group();
   const skull = new THREE.Mesh(
-    new THREE.SphereGeometry(0.205, 28, 20),
+    new THREE.SphereGeometry(0.165, 28, 20),
     new THREE.MeshLambertMaterial({ map: faceTexture(seed, skin, hair) }),
   );
   skull.scale.set(0.94, 1.08, 0.98);
@@ -223,7 +223,7 @@ export function buildPlayerModel(player, index) {
   head.add(skull);
   const hairStyle = Math.floor(hash(seed + 5) * 4);
   const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.213, 28, 14, 0, Math.PI * 2, 0, Math.PI * (hairStyle === 2 ? 0.3 : 0.4)),
+    new THREE.SphereGeometry(0.172, 28, 14, 0, Math.PI * 2, 0, Math.PI * (hairStyle === 2 ? 0.3 : 0.4)),
     material(hair),
   );
   hairCap.scale.set(0.96, 1.02, 1);
@@ -231,12 +231,12 @@ export function buildPlayerModel(player, index) {
   hairCap.rotation.x = hairStyle === 1 ? -0.3 : -0.14;
   head.add(hairCap);
   for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), skinMat);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), skinMat);
     ear.scale.set(0.55, 1, 0.75);
-    ear.position.set(side * 0.19, -0.015, 0.01);
+    ear.position.set(side * 0.152, -0.015, 0.01);
     head.add(ear);
   }
-  head.position.y = 1.28;
+  head.position.y = 1.24;
   body.add(head);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.08, 0.13, 12), skinMat);
   neck.position.y = 1.07;
@@ -251,10 +251,10 @@ export function buildPlayerModel(player, index) {
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.27, 1.02, 0);
-    shoulder.add(limb(0.078, 0.19, shirtMat));
+    shoulder.add(limb(0.07, 0.2, shirtMat));
     const elbow = new THREE.Group();
-    elbow.position.y = -0.19;
-    elbow.add(limb(0.06, 0.22, skinMat));
+    elbow.position.y = -0.2;
+    elbow.add(limb(0.052, 0.24, skinMat));
     const hand = new THREE.Mesh(
       new THREE.SphereGeometry(keeper ? 0.088 : 0.064, 12, 10),
       keeper ? material('#FACC15') : skinMat,
@@ -271,10 +271,10 @@ export function buildPlayerModel(player, index) {
   for (const side of [-1, 1]) {
     const hip = new THREE.Group();
     hip.position.set(side * 0.115, 0.56, 0);
-    hip.add(limb(0.092, 0.26, skinMat));
+    hip.add(limb(0.082, 0.27, skinMat));
     const knee = new THREE.Group();
-    knee.position.y = -0.26;
-    knee.add(limb(0.068, 0.26, material(socks)));
+    knee.position.y = -0.27;
+    knee.add(limb(0.06, 0.27, material(socks)));
     const boot = box(0.105, 0.07, 0.24, material('#14100D'), 0, -0.29, 0.055);
     knee.add(boot);
     hip.add(knee);

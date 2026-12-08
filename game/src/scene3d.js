@@ -107,7 +107,7 @@ function netTexture() {
   const texture = canvasTexture(128, 128, (ctx) => {
     ctx.clearRect(0, 0, 128, 128);
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     for (let i = 0; i <= 128; i += 16) {
       ctx.beginPath();
       ctx.moveTo(i, 0);
@@ -131,16 +131,16 @@ function ballTexture() {
       ctx.beginPath();
       for (let i = 0; i < 5; i += 1) {
         const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-        const px = x + Math.cos(a) * 17;
-        const py = y + Math.sin(a) * 17;
+        const px = x + Math.cos(a) * 23;
+        const py = y + Math.sin(a) * 23;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
       ctx.closePath();
       ctx.fill();
     }
-    ctx.strokeStyle = 'rgba(15,23,42,0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(15,23,42,0.58)';
+    ctx.lineWidth = 3;
     for (let x = 0; x <= 256; x += 64) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -429,7 +429,7 @@ export function createScene(canvas) {
   scene.add(tunnel);
 
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(0.245, 30, 22),
+    new THREE.SphereGeometry(0.27, 30, 22),
     new THREE.MeshLambertMaterial({ map: ballTexture() }),
   );
   ball.castShadow = true;
@@ -570,7 +570,7 @@ export function createScene(canvas) {
       ballX += Math.sin(facing) * dribble * SCALE;
       ballY += Math.cos(facing) * dribble * SCALE;
     }
-    const ballPos = toWorld(ballX, ballY, 0.245 + state.ball.z / SCALE);
+    const ballPos = toWorld(ballX, ballY, 0.27 + state.ball.z / SCALE);
     ball.position.copy(ballPos);
     const ballSpeed = Math.hypot(state.ball.vx, state.ball.vy);
     ball.rotation.x += state.ball.vy / SCALE * 0.055;
@@ -580,7 +580,7 @@ export function createScene(canvas) {
     const shadowScale = Math.max(0.45, 1 - state.ball.z / 260);
     ballShadow.scale.setScalar(shadowScale);
     ballShadow.material.opacity = 0.36 * shadowScale;
-    ball.material.emissive.set(state.ball.surgeShot ? '#B45309' : '#000000');
+    ball.material.emissive.set(state.ball.surgeShot ? '#B45309' : '#1F2937');
 
     if (ballSpeed > 260 || state.ball.surgeShot) {
       trailHistory.unshift(ballPos.clone());
