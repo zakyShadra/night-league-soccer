@@ -184,9 +184,9 @@ export function createRenderer(canvas) {
 
   function drawBoards() {
     const words = [
-      ['AZURE', '#0070D1', '#FFFFFF'],
+      ['AZURE CITY', '#0070D1', '#FFFFFF'],
       ['NIGHT LEAGUE', DEEP, CREAM],
-      ['EMBER', '#C2410C', '#FFFFFF'],
+      ['EMBER UNITED', '#C2410C', '#FFFFFF'],
       ['FLOODLIT FINAL', SLATE, '#FFFFFF'],
     ];
     for (let i = 0; i < 8; i += 1) {
@@ -432,9 +432,9 @@ export function createRenderer(canvas) {
     const referee = player.role === 'referee';
     const skin = SKIN[seed % SKIN.length];
     const hair = ['#17110D', '#3B2416', '#6B4423', '#111111', '#2A1A12'][seed % 5];
-    const kit = referee ? '#111111' : keeper ? CREAM : TEAM_COLOR[player.team];
+    const kit = referee ? '#111111' : keeper ? (player.team === 'azure' ? '#0B2A4A' : '#FFF7ED') : TEAM_COLOR[player.team];
     const trim = referee ? YELLOW : keeper ? TEAM_COLOR[player.team] : TEAM_TRIM[player.team];
-    const shorts = referee ? '#111111' : player.team === 'azure' ? '#0B2A4A' : '#431407';
+    const shorts = referee ? '#111111' : player.team === 'azure' ? '#0B2A4A' : '#111111';
     const bob = Math.abs(Math.cos(phase)) * run * 2.2 + breathe * 0.7 - (celebrate ? Math.abs(Math.sin(frame * 0.16 + seed)) * 4 : 0);
     const lean = clamp((player.vy || 0) / 1100, -0.16, 0.16) + flip * run * 0.07;
 
@@ -452,16 +452,16 @@ export function createRenderer(canvas) {
     if (isActive) {
       ctx.fillStyle = YELLOW;
       ctx.beginPath();
-      ctx.moveTo(player.x, player.y - 38);
-      ctx.lineTo(player.x - 7, player.y - 48);
-      ctx.lineTo(player.x + 7, player.y - 48);
+      ctx.moveTo(player.x, player.y - 43);
+      ctx.lineTo(player.x - 7, player.y - 53);
+      ctx.lineTo(player.x + 7, player.y - 53);
       ctx.closePath();
       ctx.fill();
     }
 
     ctx.save();
     ctx.translate(player.x, player.y - bob);
-    ctx.scale(1.12, 1.12);
+    ctx.scale(1.22, 1.22);
     ctx.rotate(lean);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -548,21 +548,45 @@ export function createRenderer(canvas) {
     ctx.fill();
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = player.team === 'azure' ? 'rgba(255,255,255,0.92)' : CREAM;
-    if (referee) ctx.fillRect(X(-2), -16, X(4), 24);
-    else if (player.team === 'azure') ctx.fillRect(X(-3), -16, X(6), 24);
-    else {
+    if (referee) {
+      ctx.fillStyle = YELLOW;
+      ctx.fillRect(X(-2), -16, X(4), 24);
+    } else if (keeper) {
+      ctx.fillStyle = trim;
+      ctx.fillRect(-12, -6, 24, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(X(-11), -16, X(4), 24);
+    } else if (player.team === 'azure') {
+      // Azure City: white sash over sky, navy side panels.
+      ctx.fillStyle = 'rgba(11,42,74,0.85)';
+      ctx.fillRect(X(6), -16, X(6), 24);
+      ctx.fillRect(X(-12), -16, X(3), 24);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.beginPath();
-      ctx.moveTo(X(-12), 5);
-      ctx.lineTo(X(4), -16);
-      ctx.lineTo(X(11), -16);
-      ctx.lineTo(X(-4), 7);
+      ctx.moveTo(X(-12), 2);
+      ctx.lineTo(X(2), -16);
+      ctx.lineTo(X(8), -16);
+      ctx.lineTo(X(-5), 7);
       ctx.closePath();
       ctx.fill();
+    } else {
+      // Ember United: black chest band and fine cream pinstripes on orange.
+      ctx.strokeStyle = 'rgba(255,247,237,0.55)';
+      ctx.lineWidth = 1.1;
+      for (const stripe of [-8, -4, 4, 8]) {
+        ctx.beginPath();
+        ctx.moveTo(X(stripe), -16);
+        ctx.lineTo(X(stripe * 0.8), 7);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(-12, -7, 24, 5);
+      ctx.fillStyle = CREAM;
+      ctx.fillRect(-12, -2.6, 24, 1.2);
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fillRect(X(5), -16, X(7), 24);
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(X(6), -16, X(6), 24);
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
     ctx.lineWidth = 1;
     for (const fold of [-7, 0, 7]) {
       ctx.beginPath();
@@ -580,70 +604,188 @@ export function createRenderer(canvas) {
     ctx.quadraticCurveTo(0, 8, X(-8), 5);
     ctx.closePath();
     ctx.stroke();
-    ctx.strokeStyle = trim;
+    ctx.strokeStyle = referee ? YELLOW : player.team === 'azure' ? '#0B2A4A' : '#111111';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(0, -13, 5, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
+    if (!referee) {
+      ctx.fillStyle = player.team === 'azure' ? '#0070D1' : '#111111';
+      ctx.beginPath();
+      ctx.moveTo(X(-7.5), -11);
+      ctx.lineTo(X(-4.5), -11);
+      ctx.lineTo(X(-6), -7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(X(-6), -9.6, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     leg(1, false);
     arm(1, false);
 
-    // Neck, head, ears and deterministic hair styles.
+    // Neck, face and deterministic hair. Generic features only, no real likeness.
+    const skinShade = 'rgba(90,45,20,0.28)';
     ctx.fillStyle = skin;
-    ctx.fillRect(-3, -18, 6, 6);
+    ctx.fillRect(-3, -18, 6, 7);
+    ctx.fillStyle = skinShade;
+    ctx.fillRect(X(1), -18, X(2), 6);
+    ctx.fillStyle = skin;
     ctx.beginPath();
-    ctx.arc(-6.4, -21, 2, 0, Math.PI * 2);
-    ctx.arc(6.4, -21, 2, 0, Math.PI * 2);
+    ctx.ellipse(-7, -21.5, 2.1, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(7, -21.5, 2.1, 2.8, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.arc(0, -22, 6.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.arc(-7, -21.5, 1.1, -0.8, 1.4);
+    ctx.arc(7, -21.5, 1.1, Math.PI - 1.4, Math.PI + 0.8);
+    ctx.stroke();
+    // Face shape with jaw and cheek shading.
+    ctx.fillStyle = skin;
     ctx.beginPath();
-    ctx.arc(X(3.8), -20, 3.4, 0, Math.PI * 2);
+    ctx.ellipse(0, -22.5, 7.3, 8.4, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = skinShade;
+    ctx.beginPath();
+    ctx.ellipse(X(4.6), -20.5, 2.7, 5.2, flip * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(X(-3.4), -25, 2.4, 3.6, flip * -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70,35,15,0.35)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(0, -19.5, 5.4, 0.25 * Math.PI, 0.75 * Math.PI);
+    ctx.stroke();
+    // Facial hair for some players: beard or moustache, drawn under the mouth.
+    const facialHair = seed % 5;
+    if (!referee && facialHair === 0) {
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.ellipse(0, -16.8, 5.6, 3.8, 0, 0.08 * Math.PI, 0.92 * Math.PI);
+      ctx.quadraticCurveTo(0, -19.5, -5.6, -16.8);
+      ctx.fill();
+    } else if (!referee && facialHair === 2) {
+      ctx.strokeStyle = hair;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(X(-2.8), -18.4);
+      ctx.quadraticCurveTo(0, -17.4, X(2.8), -18.4);
+      ctx.stroke();
+    }
+    // Eyes look toward movement, brows tighten at speed or in celebration.
+    const look = flip * clamp(Math.abs(player.vx || 0) / 220, 0.25, 1);
+    const browLift = celebrate ? -0.7 : run > 0.75 ? 0.55 : 0;
+    for (const side of [-1, 1]) {
+      const ex = side * 2.9;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(ex, -23.2, 1.65, 1.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1F130C';
+      ctx.beginPath();
+      ctx.arc(ex + look * 0.65, -23.2, 0.78, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(ex + look * 0.65 + 0.25, -23.55, 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = hair;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(ex - 1.9, -25.7 + browLift + (side === flip ? 0.35 : 0));
+      ctx.lineTo(ex + 1.9, -25.9 + browLift + (side === flip ? -0.15 : 0.2));
+      ctx.stroke();
+    }
+    // Nose and mouth: open when sprinting or celebrating, calm otherwise.
+    ctx.strokeStyle = 'rgba(90,45,20,0.65)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(X(0.4), -22.6);
+    ctx.lineTo(X(1.1), -20.4);
+    ctx.quadraticCurveTo(X(0.2), -19.7, X(-0.8), -20.1);
+    ctx.stroke();
+    if (celebrate || run > 0.95) {
+      ctx.fillStyle = '#5B2118';
+      ctx.beginPath();
+      ctx.ellipse(0, -17.7, 2.15, celebrate ? 1.75 : 1.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(-1.7, -19.1, 3.4, 1);
+    } else {
+      ctx.strokeStyle = 'rgba(90,35,25,0.85)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.arc(0, -18.9, 2.5, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+    }
+    // Six deterministic hairstyles.
     ctx.fillStyle = hair;
-    const style = seed % 4;
+    const style = seed % 6;
     if (style === 0) {
       ctx.beginPath();
-      ctx.arc(0, -24.5, 6.7, Math.PI, Math.PI * 2);
-      ctx.quadraticCurveTo(0, -28.5, -6.7, -24.5);
+      ctx.ellipse(0, -28.2, 7.2, 4.4, 0, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(X(4), -25.6, X(-7.2), -26.4);
+      ctx.closePath();
       ctx.fill();
     } else if (style === 1) {
       ctx.beginPath();
-      ctx.ellipse(0, -27, 5.8, 3.4, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(X(-5), -28, 2.6, 0, Math.PI * 2);
+      ctx.ellipse(X(-1), -28.6, 6.6, 3.9, flip * -0.18, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(X(6.8), -24.8, X(3.5), -27.2);
+      ctx.quadraticCurveTo(X(-3), -25.4, X(-7.4), -26.2);
+      ctx.closePath();
       ctx.fill();
     } else if (style === 2) {
       ctx.beginPath();
-      ctx.moveTo(-3, -27);
-      ctx.quadraticCurveTo(0, -34, 4, -27);
-      ctx.quadraticCurveTo(0, -25, -3, -27);
+      ctx.moveTo(X(-3.2), -27.5);
+      ctx.quadraticCurveTo(X(-1), -35.5, X(2.8), -34);
+      ctx.quadraticCurveTo(X(4.6), -29.5, X(3.2), -27.2);
+      ctx.quadraticCurveTo(0, -28.6, X(-3.2), -27.5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, -27.8, 7, 3.2, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+    } else if (style === 3) {
+      ctx.beginPath();
+      ctx.ellipse(0, -28.4, 7.1, 4.1, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(X(-4.8), -31.8, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (style === 4) {
+      for (const bump of [-5.2, -2.6, 0, 2.6, 5.2]) {
+        ctx.beginPath();
+        ctx.arc(bump, -28.7 - Math.abs(bump) * -0.18, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.ellipse(0, -27.6, 7.2, 3.4, 0, Math.PI, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.beginPath();
-      ctx.arc(X(-1.5), -24, 6.4, Math.PI * 0.95, Math.PI * 1.95);
-      ctx.lineTo(X(4), -22);
-      ctx.quadraticCurveTo(0, -27, X(-7), -22);
+      ctx.ellipse(X(2.5), -28.8, 5.2, 3.2, flip * 0.22, Math.PI, Math.PI * 2);
       ctx.fill();
+      ctx.fillRect(X(-7.2), -27.5, X(2), 4.5);
+      ctx.fillRect(X(5.2), -27.5, X(2), 4.5);
     }
     ctx.restore();
 
-    if (!referee) label(String(player.number), player.x, player.y - bob - 3, 12, player.team === 'azure' ? '#0B2A4A' : '#FFFFFF', 'center', 900, UI);
+    if (!referee) label(String(player.number), player.x, player.y - bob - 2, 12, keeper && player.team === 'ember' ? '#7C2D12' : player.team === 'azure' && !keeper ? '#0B2A4A' : '#FFFFFF', 'center', 900, UI);
     if (isActive && player.name) {
       const tag = `${player.number} ${player.name.toUpperCase()}`;
       ctx.font = `800 13px ${UI}`;
       const tw = ctx.measureText(tag).width + 18;
-      pathPanel(player.x - tw / 2, player.y - 72, tw, 20, 6);
+      pathPanel(player.x - tw / 2, player.y - 78, tw, 20, 6);
       ctx.fillStyle = 'rgba(11,19,43,0.92)';
       ctx.fill();
       ctx.strokeStyle = YELLOW;
       ctx.lineWidth = 1;
       ctx.stroke();
-      label(tag, player.x, player.y - 61, 13, '#FFFFFF', 'center', 800, UI);
+      label(tag, player.x, player.y - 67, 13, '#FFFFFF', 'center', 800, UI);
     }
     if (isActive && player.stamina < 99) {
       const w = 36;
@@ -751,9 +893,9 @@ export function createRenderer(canvas) {
     ctx.fillRect(x + w - 13, y + 7, 5, 34);
     crest('azure', x + 43, y + 25, 17);
     crest('ember', x + 352, y + 25, 17);
-    label('AZU', x + 102, y + 26, 30, TEAM_COLOR.azure);
+    label(TEAM_LABEL.azure, x + 102, y + 26, 30, TEAM_COLOR.azure);
     label(`${state.score.azure} - ${state.score.ember}`, x + 205, y + 26, 34, '#FFFFFF');
-    label('EMB', x + 305, y + 26, 30, TEAM_COLOR.ember);
+    label(TEAM_LABEL.ember, x + 305, y + 26, 30, TEAM_COLOR.ember);
     ctx.strokeStyle = 'rgba(255,255,255,0.28)';
     ctx.beginPath();
     ctx.moveTo(x + 398, y + 9);
@@ -845,7 +987,7 @@ export function createRenderer(canvas) {
         ? 'ENTER OR CLICK TO KICK OFF    H HELP    M MUTE'
         : screen === SCREEN_FULLTIME
           ? 'R OR ENTER TO PLAY AGAIN'
-          : 'NIGHT LEAGUE    AZURE VS EMBER';
+          : 'NIGHT LEAGUE    AZURE CITY VS EMBER UNITED';
     label(state.commentary || 'Night League Final', 640, y + 15, 17, CREAM);
     label(text, 640, y + 37, 14, 'rgba(255,255,255,0.88)');
     if (state.muted) label('MUTED', x + w - 48, y + 15, 14, YELLOW);
@@ -872,10 +1014,10 @@ export function createRenderer(canvas) {
 
   function drawTitle() {
     panel(286, 132, 708, 224, TEAM_COLOR.azure);
-    crest('azure', 352, 226, 36);
-    crest('ember', 928, 226, 36);
+    crest('azure', 320, 226, 24);
+    crest('ember', 960, 226, 24);
     label('NIGHT LEAGUE FINAL', 640, 166, 19, CREAM);
-    label('AZURE vs EMBER', 640, 220, 64, '#FFFFFF');
+    label('AZURE CITY vs EMBER UNITED', 640, 220, 45, '#FFFFFF');
     ctx.fillStyle = TEAM_COLOR.azure;
     ctx.fillRect(430, 258, 150, 5);
     ctx.fillStyle = TEAM_COLOR.ember;
@@ -900,7 +1042,7 @@ export function createRenderer(canvas) {
     const result = winner ? `${TEAM_NAME[winner].toUpperCase()} WINS THE NIGHT` : 'DEAD LEVEL UNDER THE LIGHTS';
     panel(292, 126, 696, 372, winner ? TEAM_COLOR[winner] : YELLOW);
     label('FULL TIME', 640, 158, 19, CREAM);
-    label(result, 640, 202, 48, winner ? TEAM_COLOR[winner] : YELLOW);
+    label(result, 640, 202, 42, winner ? TEAM_COLOR[winner] : YELLOW);
     crest('azure', 430, 262, 26);
     crest('ember', 850, 262, 26);
     label(`${TEAM_LABEL.azure} ${azu} - ${emb} ${TEAM_LABEL.ember}`, 640, 262, 56, '#FFFFFF');
@@ -913,7 +1055,7 @@ export function createRenderer(canvas) {
       [`${a.shots}`, 'SHOTS', `${e.shots}`],
       [`${a.onTarget}`, 'ON TARGET', `${e.onTarget}`],
       [`${a.saves}`, 'SAVES', `${e.saves}`],
-      [`x${state.bestChain}`, 'BEST AZURE CHAIN', '-'],
+      [`x${state.bestChain}`, 'BEST AZURE CITY CHAIN', '-'],
     ];
     rows.forEach(([left, name, right], i) => {
       const y = 316 + i * 25;
@@ -946,7 +1088,7 @@ export function createRenderer(canvas) {
       ['PASS', 'X or Right Click'],
       ['SPRINT', 'Shift, stamina shown below you'],
       ['CONTROL', 'Yellow ring and marker'],
-      ['DEFENCE', 'Control switches to nearest Azure player'],
+      ['DEFENCE', 'Control switches to nearest Azure City player'],
       ['SURGE', 'Passes, tackles, shots on target light pips'],
       ['TACTIC', '1 Press, 2 Balanced, 3 Counter'],
       ['MATCH', 'P pause, M mute, R restart, H help'],

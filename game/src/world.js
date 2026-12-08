@@ -92,7 +92,7 @@ export function createWorld(random, matchSeconds) {
     passChain: 0,
     bestChain: 0,
     tactic: 'balanced',
-    commentary: 'Azure kick off under the floodlights.',
+    commentary: 'Azure City kick off under the floodlights.',
     lastScorer: null,
     passTrail: [],
     pendingPass: null,
@@ -111,7 +111,7 @@ export function createWorld(random, matchSeconds) {
     if (text) say(text);
     if (before < 5 && state.surge === 5) {
       state.crowd = Math.max(state.crowd, 0.65);
-      say('Floodlight Surge is full. The next Azure shot bends.');
+      say('Floodlight Surge is full. The next Azure City shot bends.');
     }
   }
   function loseAzurePossession(text) {
@@ -142,15 +142,15 @@ export function createWorld(random, matchSeconds) {
           state.bestChain = Math.max(state.bestChain, state.passChain);
           state.passTrail.push({ x: player.x, y: player.y, age: 0 });
           gainSurge(1, state.passChain >= 3
-            ? `${state.passChain} passes in a row. Azure are glowing.`
+            ? `${state.passChain} passes in a row. Azure City are glowing.`
             : `${pass.from.name} finds ${player.name}. Surge rises.`);
         } else {
-          say(`${pass.from.name} keeps Ember moving through ${player.name}.`);
+          say(`${pass.from.name} keeps Ember United moving through ${player.name}.`);
         }
       } else if (pass.team === TEAM_AZURE) {
-        loseAzurePossession(`${player.name} cuts out the Azure pass. Surge fades.`);
+        loseAzurePossession(`${player.name} cuts out the Azure City pass. Surge fades.`);
       } else {
-        say(`${player.name} intercepts for Azure.`);
+        say(`${player.name} intercepts for Azure City.`);
         gainSurge(1);
       }
     }
@@ -204,7 +204,7 @@ export function createWorld(random, matchSeconds) {
     state.bestChain = 0;
     state.tactic = 'balanced';
     state.stats = freshStats();
-    say('Azure kick off under the floodlights.');
+    say('Azure City kick off under the floodlights.');
     resetPositions(TEAM_AZURE);
   }
 
@@ -241,7 +241,7 @@ export function createWorld(random, matchSeconds) {
     } else {
       state.ball.surgeShot = false;
       state.ball.curve = 0;
-      say(`${player.name} lets fly for ${player.team === TEAM_AZURE ? 'Azure' : 'Ember'}.`);
+      say(`${player.name} lets fly for ${player.team === TEAM_AZURE ? 'Azure City' : 'Ember United'}.`);
     }
     const speed = (SHOT_BASE + SHOT_EXTRA * power) * (1 + bonus);
     state.ball.vx = Math.cos(angle) * speed;
@@ -475,7 +475,7 @@ export function createWorld(random, matchSeconds) {
       state.pendingPass = null;
       state.pendingShot = null;
       if (player.team === TEAM_AZURE) gainSurge(1, `${player.name} wins it back. Surge rises.`);
-      else loseAzurePossession(`${player.name} stops the Azure attack. Surge fades.`);
+      else loseAzurePossession(`${player.name} stops the Azure City attack. Surge fades.`);
       onEvent('tackle');
     }
   }
@@ -617,9 +617,9 @@ export function createWorld(random, matchSeconds) {
     state.crowd = Math.max(0, state.crowd - dt * 0.25);
     if (actions.has('help')) state.help = !state.help;
     for (const [action, tactic, text] of [
-      ['tactic1', 'press', 'Azure switch to Press. Three hunt the ball.'],
-      ['tactic2', 'balanced', 'Azure settle into Balanced shape.'],
-      ['tactic3', 'counter', 'Azure drop into Counter. Sprint legs stay fresher.'],
+      ['tactic1', 'press', 'Azure City switch to Press. Three hunt the ball.'],
+      ['tactic2', 'balanced', 'Azure City settle into Balanced shape.'],
+      ['tactic3', 'counter', 'Azure City drop into Counter. Sprint legs stay fresher.'],
     ]) {
       if (actions.has(action) && state.tactic !== tactic) {
         state.tactic = tactic;

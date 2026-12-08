@@ -108,7 +108,7 @@ export function stageShot(name, world) {
     state.score.ember = 1;
     state.clock = 0;
     state.bestChain = 6;
-    state.commentary = 'Full time. Azure take the night final.';
+    state.commentary = 'Full time. Azure City take the night final.';
     Object.assign(state.stats.azure, { possession: 68, passesAtt: 29, passesComp: 24, shots: 9, onTarget: 6, saves: 3 });
     Object.assign(state.stats.ember, { possession: 52, passesAtt: 26, passesComp: 19, shots: 7, onTarget: 4, saves: 4 });
     state.crowd = 0.85;

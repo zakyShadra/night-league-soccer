@@ -2,13 +2,12 @@
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/zakyShadra/night-league-soccer/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![reward](https://make.fun/badge/best-soccer-game-20261207-1600/zakyShadra/night-league-soccer/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
-# Azure vs Ember: Night League Soccer
+# Azure City vs Ember United: Night League Soccer
 
-A complete 2D soccer game played at night under floodlights. Azure (bright cyan
-and white) takes on Ember (orange and red) in a five-a-side match lasting two
+A complete 2D soccer game played at night under floodlights. Azure City (sky shirt, white sash and navy shorts) takes on Ember United (orange shirt, black chest band and black shorts) in a five-a-side match lasting two
 real minutes, presented as a 90-minute night final with named original players,
 a referee, live commentary, real match stats and a full-time whistle. Completed
-Azure passes, won tackles and shots on target build Floodlight Surge: each of
+Azure City passes, won tackles and shots on target build Floodlight Surge: each of
 five pips adds shot power, and a full surge bends a glowing shot. All art is
 drawn in code and all sounds are synthesized with WebAudio. Nothing is loaded
 from the network and no real clubs or players appear.
@@ -17,21 +16,21 @@ from the network and no real clubs or players appear.
 
 - **Move:** WASD or arrow keys. The player you control wears a yellow ring and a
   small yellow marker. When the other team has the ball, control switches to the
-  Azure player nearest the ball.
+  Azure City player nearest the ball.
 - **Aim:** move the mouse. A short arrow shows where your shot will go.
 - **Shoot:** hold Click or Space to charge the shot, release to shoot. A longer
   charge means a harder, higher shot. Shots rise off the grass and dip back down.
 - **Pass:** X or right-click passes to the teammate best lined up with your aim.
 - **Sprint:** hold Shift. Sprinting drains the stamina bar under your player; it
   refills when you stop sprinting.
-- **Tactics:** **1** Press, **2** Balanced, **3** Counter. Press sends three Azure players to hunt the ball and pushes support higher, but sprinting drains faster. Counter drops the press and preserves sprint stamina.
+- **Tactics:** **1** Press, **2** Balanced, **3** Counter. Press sends three Azure City players to hunt the ball and pushes support higher, but sprinting drains faster. Counter drops the press and preserves sprint stamina.
 - **P:** pause. **M:** mute. **R:** restart the match. **H:** help screen.
 
 Scoring: put the ball between the posts and over the goal line. After a goal the
 teams reset for kickoff, with the team that conceded kicking off. The broadcast
 clock runs from 00:00 to 90:00 across the two real minutes; at full time the
 end screen shows the result plus possession, passes, shots, shots on target,
-saves and Azure's best pass chain. Press R or Enter to play again.
+saves and Azure City's best pass chain. Press R or Enter to play again.
 
 ## How to run
 
@@ -52,10 +51,10 @@ python3 -m http.server --directory game 8000
 
 The game stages four fixed scenes for screenshots, each with a fixed seed:
 
-- `?shot=start&seed=1` - title screen over the kickoff formation
-- `?shot=play&seed=1` - late match, Azure forward charging a high-surge shot
+- `?shot=play&seed=1` - cover frame: late match, Azure City forward charging a high-surge shot
 - `?shot=goal&seed=1` - GOAL banner with the ball in the net
-- `?shot=end&seed=1` - full-time screen, Azure 2 - 1 Ember
+- `?shot=end&seed=1` - full-time screen, Azure City 2 - 1 Ember United
+- `?shot=start&seed=1` - title screen over the kickoff formation
 
 `?clock=N` shortens the match to N seconds for testing (the default is 120).
 

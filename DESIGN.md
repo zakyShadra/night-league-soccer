@@ -1,10 +1,10 @@
-# Azure vs Ember design system
+# Azure City vs Ember United design system
 
 Direction: a televised night final, not a generic neon dashboard. The design
 uses design-md-studio references as token sources: Sunset Fusion for the dusk
 navy, sky blue and sunset orange palette; the dark console chapter structure
 for quiet chrome and 8px panels; athletic uppercase display type for match
-moments. Team names, crests, kits and stadium art stay original.
+moments. Team names, crests, kits and stadium art stay original. Azure City and Ember United are fictional elite clubs; no real club, sponsor, player name or likeness is used.
 
 ## Tokens
 
@@ -32,15 +32,18 @@ moments. Team names, crests, kits and stadium art stay original.
   areas, and brighter line work. Texture must not reduce ball readability.
 - Goals have depth, a visible net grid, bright posts and a short net ripple on
   a goal.
-- Players read as directional footballers from above: head, shoulders, kit
-  stripe, shorts, animated legs, number and contact shadow. Goalkeepers get a
-  distinct kit. The controlled player keeps a yellow ring and marker.
+- Players read as directional footballers with generic detailed faces: eyes,
+  brows, nose, mouth, ears, jaw shading, varied hair and facial hair, plus
+  shoulders, sleeves, kit pattern, crest mark, shorts, animated legs, number
+  and contact shadow. Azure City wear a white sash on sky with navy shorts;
+  Ember United wear a black chest band on orange with black shorts. Goalkeepers
+  get distinct kits. The controlled player keeps a yellow ring and marker.
 - The ball has panel markings, spin, a height shadow and a short trail on a
   fast shot or pass.
 
 ## Broadcast UI
 
-- One angular scorebug carries original geometric crests, AZU, score, EMB and
+- One angular scorebug carries original geometric crests, AZC, score, EMU and
   a 90-minute broadcast clock with half label. A thin momentum strip under it
   follows ball position and possession.
 - Side chips carry real possession, shots, Floodlight Surge pips with shot

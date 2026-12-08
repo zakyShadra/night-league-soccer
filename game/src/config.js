@@ -8,8 +8,8 @@ export const BALL_RADIUS = 7;
 export const PLAYER_RADIUS = 13;
 export const TEAM_AZURE = 'azure';
 export const TEAM_EMBER = 'ember';
-export const TEAM_LABEL = { azure: 'AZU', ember: 'EMB' };
-export const TEAM_NAME = { azure: 'Azure', ember: 'Ember' };
+export const TEAM_LABEL = { azure: 'AZC', ember: 'EMU' };
+export const TEAM_NAME = { azure: 'Azure City', ember: 'Ember United' };
 export const TEAM_COLOR = { azure: '#5BC0DE', ember: '#F97316' };
 export const TEAM_TRIM = { azure: '#FFFFFF', ember: '#7C2D12' };
 
