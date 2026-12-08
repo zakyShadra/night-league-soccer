@@ -1,4 +1,3 @@
-// Every sound is synthesized with WebAudio: no audio files, no network.
 export function createAudio() {
   let context = null;
   let muted = false;

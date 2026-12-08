@@ -25,14 +25,15 @@ moments. Team names, crests, kits and stadium art stay original. Azure City and 
 
 ## Scene
 
-- The pitch is the hero. Surrounding space becomes stadium depth: tiered
-  crowd, LED boards with original team words, dugout blocks, floodlight rigs
-  and a subtle vignette. No empty black frame.
+- The pitch is the hero, rendered in 3D from a broadcast camera that keeps both
+  goals in frame. Surrounding space becomes stadium depth: tiered crowd with a
+  goal wave, LED boards with original team words, dugouts with bench staff,
+  a tunnel, floodlight rigs with light cones and a subtle vignette.
 - Grass has mowing bands, fine deterministic texture, worn centre and penalty
   areas, and brighter line work. Texture must not reduce ball readability.
 - Goals have depth, a visible net grid, bright posts and a short net ripple on
   a goal.
-- Players read as directional footballers with generic detailed faces: eyes,
+- Players are 3D models with generic detailed faces: eyes,
   brows, nose, mouth, ears, jaw shading, varied hair and facial hair, plus
   shoulders, sleeves, kit pattern, crest mark, shorts, animated legs, number
   and contact shadow. Azure City wear a white sash on sky with navy shorts;
@@ -47,7 +48,9 @@ moments. Team names, crests, kits and stadium art stay original. Azure City and 
   a 90-minute broadcast clock with half label. A thin momentum strip under it
   follows ball position and possession.
 - Side chips carry real possession, shots, Floodlight Surge pips with shot
-  bonus, tactic, pass chain and best chain. The active player wears a name tag.
+  bonus, tactic, pass chain and best chain. The active player wears a name tag
+  and stamina bar, a dotted arc previews charged shot flight, and a match log
+  keeps the last events with broadcast timestamps.
 - A one-line commentary ticker sits above compact controls. Full time shows a
   real stats table. A referee and bench staff fill the stadium without turning
   the pitch into a dashboard. Help, pause, goal and full time
@@ -62,7 +65,7 @@ moments. Team names, crests, kits and stadium art stay original. Azure City and 
 
 - Run cycle follows player velocity. Crowd lift follows the existing crowd
   state. Floodlights stay steady enough for screenshots.
-- No external assets, fonts, images or network requests. Everything is canvas
-  drawing from the existing state.
+- No external assets, fonts, images or network requests. Models and textures
+  are generated in code; Three.js is vendored under game/vendor.
 - Reuse existing state and systems first. New depth must be real, readable and
   tested, with no fake stats or decorative clutter.

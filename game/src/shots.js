@@ -1,6 +1,4 @@
-// The deterministic screenshot scenes behind ?shot=start|play|goal|end. Each one stages a
-// real match state from the seeded world (same seed, same frame), paints it, and sets
-// window.__shotReady so a screenshot can be taken without any interaction.
+// Screenshot scenes stage real match states, so the cover shows the actual game.
 import { SCREEN_FULLTIME, SCREEN_GOAL, SCREEN_PLAY, SCREEN_TITLE } from './world.js';
 import { PITCH } from './config.js';
 
@@ -24,9 +22,13 @@ export function stageShot(name, world) {
     state.bestChain = 5;
     state.tactic = 'press';
     state.commentary = 'Dara drives at the box. One more surge pip lights the shot.';
+    state.log = [
+      { at: 35.5, text: state.commentary },
+      { at: 42.6, text: 'Tara levels it for Ember United.' },
+      { at: 51.2, text: 'Floodlight Surge is full for Azure City.' },
+    ];
     Object.assign(state.stats.azure, { possession: 49, passesAtt: 22, passesComp: 18, shots: 6, onTarget: 4, saves: 2 });
     Object.assign(state.stats.ember, { possession: 35, passesAtt: 19, passesComp: 14, shots: 5, onTarget: 3, saves: 3 });
-    // Azure forward driving at the Ember box, ball at his feet, defence closing in.
     const forward = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 9);
     const mate = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 11);
     const defender = state.players.find((p) => p.team === 'ember' && p.role === 'defender' && p.number === 4);
@@ -76,6 +78,11 @@ export function stageShot(name, world) {
     state.lastScorer = 'Dara';
     state.bestChain = 6;
     state.commentary = 'Dara bends the surge shot inside the far post.';
+    state.log = [
+      { at: 15, text: 'Dara scores. The floodlights flare.' },
+      { at: 35.5, text: 'Dara drives at the box. Surge rising.' },
+      { at: 42.6, text: 'Tara levels it for Ember United.' },
+    ];
     Object.assign(state.stats.azure, { possession: 61, passesAtt: 27, passesComp: 22, shots: 8, onTarget: 6, saves: 3 });
     Object.assign(state.stats.ember, { possession: 44, passesAtt: 23, passesComp: 17, shots: 6, onTarget: 4, saves: 4 });
     state.lastGoal = 'azure';
@@ -83,7 +90,6 @@ export function stageShot(name, world) {
     state.crowd = 1;
     state.goalTimer = 2.2;
     state.screen = SCREEN_GOAL;
-    // The ball is in the back of the Ember net, the scorer wheeling away.
     const scorer = state.players.find((p) => p.team === 'azure' && p.number === 9);
     scorer.x = PITCH.x + PITCH.width - 260;
     scorer.y = PITCH.y + PITCH.height / 2 - 90;
@@ -109,6 +115,11 @@ export function stageShot(name, world) {
     state.clock = 0;
     state.bestChain = 6;
     state.commentary = 'Full time. Azure City take the night final.';
+    state.log = [
+      { at: 0, text: state.commentary },
+      { at: 15, text: 'Dara scores the winner for Azure City.' },
+      { at: 42.6, text: 'Tara levels it for Ember United.' },
+    ];
     Object.assign(state.stats.azure, { possession: 68, passesAtt: 29, passesComp: 24, shots: 9, onTarget: 6, saves: 3 });
     Object.assign(state.stats.ember, { possession: 52, passesAtt: 26, passesComp: 19, shots: 7, onTarget: 4, saves: 4 });
     state.crowd = 0.85;
@@ -121,7 +132,6 @@ export function stageShot(name, world) {
     }
     return { screen: SCREEN_FULLTIME };
   }
-  // start: the title screen over a fresh kickoff formation.
   world.resetMatch();
   state.screen = SCREEN_TITLE;
   state.clock = 120;

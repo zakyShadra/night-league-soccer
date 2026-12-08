@@ -1,4 +1,3 @@
-// The night match: one fixed logical pitch, two original teams, a two minute match.
 export const VIEW = { width: 1280, height: 720 };
 export const STEP = 1 / 60;
 export const MATCH_SECONDS = 120;
@@ -13,7 +12,6 @@ export const TEAM_NAME = { azure: 'Azure City', ember: 'Ember United' };
 export const TEAM_COLOR = { azure: '#5BC0DE', ember: '#F97316' };
 export const TEAM_TRIM = { azure: '#FFFFFF', ember: '#7C2D12' };
 
-/** How fast a player runs, and how much faster a sprint is. */
 export const PLAYER_SPEED = 215;
 export const SPRINT_SPEED = 305;
 export const SPRINT_DRAIN = 30;

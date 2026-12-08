@@ -1,5 +1,3 @@
-// The match itself: players, ball physics, AI teams, goals, clock and screens.
-// One world object, advanced in fixed steps, drawn by render.js.
 import {
   AI_SHOOT_RANGE, BALL_FRICTION, BALL_GRAVITY, BALL_RADIUS, DRIBBLE_SPEED,
   GOAL, GOAL_PAUSE, MATCH_SECONDS, PASS_SPEED, PITCH, PLAYER_RADIUS, PLAYER_SPEED,
@@ -27,7 +25,6 @@ function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** Kickoff spots, five a side: keeper, two defenders, two forwards. Azure attacks right. */
 function formation(team, random) {
   const attackingRight = team === TEAM_AZURE;
   const sign = attackingRight ? 1 : -1;
@@ -61,7 +58,6 @@ function formation(team, random) {
 }
 
 function goalCentreX(team) {
-  // The goal the team defends: Azure defends the left goal, Ember the right.
   return team === TEAM_AZURE ? PITCH.x : PITCH.x + PITCH.width;
 }
 
@@ -92,7 +88,9 @@ export function createWorld(random, matchSeconds) {
     passChain: 0,
     bestChain: 0,
     tactic: 'balanced',
+    goldenGoal: false,
     commentary: 'Azure City kick off under the floodlights.',
+    log: [],
     lastScorer: null,
     passTrail: [],
     pendingPass: null,
@@ -104,7 +102,14 @@ export function createWorld(random, matchSeconds) {
     return { azure: side(), ember: side() };
   }
   state.stats = freshStats();
-  function say(text) { state.commentary = text; }
+  function say(text) {
+    state.commentary = text;
+    if (state.log[0]?.text !== text) {
+      state.log.unshift({ at: state.clock, text });
+      if (state.log.length > 4) state.log.pop();
+    }
+  }
+  // Surge: Azure passes, tackles, interceptions and on-target shots light pips; each pip adds 6% shot power.
   function gainSurge(amount, text) {
     const before = state.surge;
     state.surge = Math.min(5, state.surge + amount);
@@ -203,12 +208,18 @@ export function createWorld(random, matchSeconds) {
     state.surge = 0;
     state.bestChain = 0;
     state.tactic = 'balanced';
+    state.goldenGoal = false;
     state.stats = freshStats();
+    state.log = [];
     say('Azure City kick off under the floodlights.');
     resetPositions(TEAM_AZURE);
   }
 
   function kickoffAfterGoal(scoringTeam) {
+    if (state.goldenGoal) {
+      fullTime();
+      return;
+    }
     state.goalTimer = 0;
     state.banner = '';
     state.screen = SCREEN_PLAY;
@@ -253,7 +264,7 @@ export function createWorld(random, matchSeconds) {
     state.charging = false;
   }
 
-  function passBall(player, aimX, aimY) {
+  function passBall(player, aimX, aimY, through = false) {
     let best = null;
     let bestScore = -Infinity;
     const aimAngle = Math.atan2(aimY - player.y, aimX - player.x);
@@ -277,11 +288,14 @@ export function createWorld(random, matchSeconds) {
     if (player.team === TEAM_AZURE) {
       if (state.passTrail.length === 0) state.passTrail.push({ x: player.x, y: player.y, age: 0 });
     }
-    const leadX = best.x + best.vx * 0.25;
-    const leadY = best.y + best.vy * 0.25;
+    // A through ball is played into the space ahead of the runner, not to feet.
+    const lead = through ? 0.85 : 0.25;
+    const leadX = best.x + best.vx * lead + (through ? (player.team === TEAM_AZURE ? 90 : -90) : 0);
+    const leadY = best.y + best.vy * lead;
     const angle = Math.atan2(leadY - player.y, leadX - player.x);
-    state.ball.vx = Math.cos(angle) * PASS_SPEED;
-    state.ball.vy = Math.sin(angle) * PASS_SPEED;
+    const passSpeed = through ? PASS_SPEED * 1.22 : PASS_SPEED;
+    state.ball.vx = Math.cos(angle) * passSpeed;
+    state.ball.vy = Math.sin(angle) * passSpeed;
     state.ball.vz = 0;
     state.ball.carrier = null;
     state.possession = null;
@@ -334,8 +348,6 @@ export function createWorld(random, matchSeconds) {
     const step = Math.min(dist, speed * dt);
     player.x += (dx / dist) * step;
     player.y += (dy / dist) * step;
-    // A keeper smothers a slow ball that reaches the box, and parries a fast
-    // shot back out instead of catching it clean.
     if (state.ball.carrier === null && state.ball.z < 26 && distance(player, state.ball) < PLAYER_RADIUS + BALL_RADIUS + 6) {
       const speed = Math.hypot(state.ball.vx, state.ball.vy);
       if (speed < 380) {
@@ -354,8 +366,7 @@ export function createWorld(random, matchSeconds) {
         }
         state.ball.surgeShot = false;
         state.ball.curve = 0;
-        // Parry it hard and high so it clears the keeper instead of dropping
-        // at his feet, where the loose-ball trap would catch it again.
+        // Parried high and wide, or the loose-ball trap catches it again at the keeper feet.
         state.ball.vx = -state.ball.vx * 0.7;
         state.ball.vy = (state.ball.y - player.y) * 8 + random.range(-80, 80);
         state.ball.vz = 200;
@@ -374,7 +385,6 @@ export function createWorld(random, matchSeconds) {
     let sprint = false;
     if (carrier && carrier.team === player.team) {
       if (carrier === player) {
-        // Dribble at the goal, veering away from the nearest marker.
         let angle = Math.atan2(mouth.centre - player.y, goalX - player.x);
         let nearest = null;
         let nearestDist = Infinity;
@@ -416,13 +426,11 @@ export function createWorld(random, matchSeconds) {
         player.y = clamp(player.y + Math.sin(angle) * step, PITCH.y + 14, PITCH.y + PITCH.height - 14);
         return;
       }
-      // Support run: spread upfield of the carrier, toward the goal.
       const ahead = player.team === TEAM_AZURE ? 1 : -1;
       const supportAhead = player.team === TEAM_AZURE && state.tactic === 'press' ? 195 : player.team === TEAM_AZURE && state.tactic === 'counter' ? 95 : 150;
       tx = clamp(carrier.x + ahead * supportAhead, PITCH.x + 60, PITCH.x + PITCH.width - 60);
       ty = clamp(carrier.y + (player.homeY - (PITCH.y + PITCH.height / 2)) * 0.9, PITCH.y + 50, PITCH.y + PITCH.height - 50);
     } else if (carrier) {
-      // Defending: the two nearest press, the rest drop goal side.
       const pressers = state.players
         .filter((p) => p.team === player.team && p.role !== 'keeper')
         .sort((a, b) => distance(a, carrier) - distance(b, carrier))
@@ -437,7 +445,6 @@ export function createWorld(random, matchSeconds) {
         ty = clamp(player.homeY * 0.6 + carrier.y * 0.4, PITCH.y + 40, PITCH.y + PITCH.height - 40);
       }
     } else {
-      // Loose ball: nearest chases, the rest hold shape.
       const chaser = nearestTeammateToBall(player.team);
       if (chaser === player) {
         tx = ball.x + ball.vx * 0.2;
@@ -462,8 +469,6 @@ export function createWorld(random, matchSeconds) {
     if (!carrier || carrier.team === player.team || player.tackleTimer > 0 || carrier.protectTimer > 0) return;
     if (distance(player, carrier) < PLAYER_RADIUS * 2 + 4) {
       player.tackleTimer = TACKLE_COOLDOWN;
-      // Pop the ball past the tackler and keep the tackled player off it
-      // briefly, so a tackle wins the ball instead of bouncing straight back.
       const angle = Math.atan2(player.y - carrier.y, player.x - carrier.x) + random.range(-0.4, 0.4);
       state.ball.vx = Math.cos(angle) * 380;
       state.ball.vy = Math.sin(angle) * 380;
@@ -515,7 +520,6 @@ export function createWorld(random, matchSeconds) {
     }
     const mouth = goalmouthY();
     const inMouth = ball.y > mouth.top && ball.y < mouth.bottom;
-    // Goal posts: two hard pegs at each mouth corner.
     for (const postX of [PITCH.x, PITCH.x + PITCH.width]) {
       for (const postY of [mouth.top, mouth.bottom]) {
         const dx = ball.x - postX;
@@ -540,10 +544,8 @@ export function createWorld(random, matchSeconds) {
         }
       }
     }
-    // Goal: the ball crosses the line inside the mouth, past the posts.
     if (ball.x < PITCH.x - 4 && inMouth) return 'ember';
     if (ball.x > PITCH.x + PITCH.width + 4 && inMouth) return 'azure';
-    // Walls: bounce off the touchlines and the goal line outside the mouth.
     if (ball.x < PITCH.x + BALL_RADIUS) {
       if (!inMouth || ball.x < PITCH.x - GOAL.depth) {
         if (!inMouth) state.pendingShot = null;
@@ -566,8 +568,6 @@ export function createWorld(random, matchSeconds) {
       ball.y = PITCH.y + PITCH.height - BALL_RADIUS;
       ball.vy = -Math.abs(ball.vy) * 0.55;
     }
-    // A slow loose ball is trapped by the first player who reaches it, except
-    // the player just tackled, who is kept off it briefly.
     if (ball.z < 26 && Math.hypot(ball.vx, ball.vy) < 540) {
       for (const player of state.players) {
         if (player === ball.noTrap && ball.noTrapTimer > 0) continue;
@@ -606,7 +606,7 @@ export function createWorld(random, matchSeconds) {
   }
 
   function fullTime() {
-    say(state.score.azure === state.score.ember ? 'Full time. Dead level under the lights.' : 'Full time. The night has a winner.');
+    say(state.score.azure === state.score.ember ? 'Full time. Dead level under the lights.' : `Full time. ${state.score.azure > state.score.ember ? 'Azure City' : 'Ember United'} take the night final.`);
     state.screen = SCREEN_FULLTIME;
     state.banner = '';
     state.clock = 0;
@@ -669,7 +669,6 @@ export function createWorld(random, matchSeconds) {
       return 0;
     }
 
-    // Play: the clock runs, the active player is driven, the rest think.
     state.clock = Math.max(0, state.clock - dt);
     if (state.ball.carrier) state.stats[state.ball.carrier.team].possession += dt;
     for (const player of state.players) player.protectTimer = Math.max(0, player.protectTimer - dt);
@@ -679,7 +678,6 @@ export function createWorld(random, matchSeconds) {
     const move = input.moveVector();
     const sprint = input.sprinting();
     if (active && state.ball.carrier !== active) {
-      // Defending: hand control to the Azure player nearest the ball.
       if (state.ball.carrier && state.ball.carrier.team === TEAM_EMBER) {
         const nearest = nearestTeammateToBall(TEAM_AZURE);
         if (nearest) state.activeIndex = state.players.indexOf(nearest);
@@ -688,7 +686,6 @@ export function createWorld(random, matchSeconds) {
     const driver = state.players[state.activeIndex];
     if (driver) movePlayer(driver, move.x, move.y, dt, sprint && move.x !== 0 || sprint && move.y !== 0);
 
-    // Charging a shot: hold Space or the mouse, release to shoot.
     if (driver && state.ball.carrier === driver) {
       if (input.shootHeld()) {
         state.charging = true;
@@ -707,6 +704,12 @@ export function createWorld(random, matchSeconds) {
     if (actions.has('pass') && driver && state.ball.carrier === driver) {
       if (passBall(driver, input.mouse.x, input.mouse.y)) onEvent('kick', 0.3);
     }
+    if (actions.has('through') && driver && state.ball.carrier === driver) {
+      if (passBall(driver, input.mouse.x, input.mouse.y, true)) {
+        say(`${driver.name} slides a through ball into space.`);
+        onEvent('kick', 0.35);
+      }
+    }
 
     for (const player of state.players) {
       if (player === driver) continue;
@@ -723,6 +726,14 @@ export function createWorld(random, matchSeconds) {
       return EVENT_GOAL;
     }
     if (state.clock <= 0) {
+      if (state.score.azure === state.score.ember && !state.goldenGoal) {
+        state.goldenGoal = true;
+        state.clock = 30;
+        state.crowd = Math.max(state.crowd, 0.8);
+        say('Level at full time. Golden goal decides the night final.');
+        onEvent('whistle', 2);
+        return 0;
+      }
       fullTime();
       return EVENT_FULLTIME;
     }

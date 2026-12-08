@@ -4,12 +4,11 @@
 
 # Azure City vs Ember United: Night League Soccer
 
-A complete 2D soccer game played at night under floodlights. Azure City (sky shirt, white sash and navy shorts) takes on Ember United (orange shirt, black chest band and black shorts) in a five-a-side match lasting two
+A complete 3D soccer game played at night under floodlights, with modelled players, a full stadium bowl, crowd, LED boards, dugouts and floodlight rigs. Azure City (sky shirt, white sash and navy shorts) takes on Ember United (orange shirt, black chest band and black shorts) in a five-a-side match lasting two
 real minutes, presented as a 90-minute night final with named original players,
 a referee, live commentary, real match stats and a full-time whistle. Completed
 Azure City passes, won tackles and shots on target build Floodlight Surge: each of
-five pips adds shot power, and a full surge bends a glowing shot. All art is
-drawn in code and all sounds are synthesized with WebAudio. Nothing is loaded
+five pips adds shot power, and a full surge bends a glowing shot. All models and textures are generated in code and all sounds are synthesized with WebAudio. Three.js is vendored under `game/vendor/`. Nothing is loaded
 from the network and no real clubs or players appear.
 
 ## How to play
@@ -20,13 +19,13 @@ from the network and no real clubs or players appear.
 - **Aim:** move the mouse. A short arrow shows where your shot will go.
 - **Shoot:** hold Click or Space to charge the shot, release to shoot. A longer
   charge means a harder, higher shot. Shots rise off the grass and dip back down.
-- **Pass:** X or right-click passes to the teammate best lined up with your aim.
+- **Pass:** X or right-click passes to the teammate best lined up with your aim. **Q** plays a through ball into the space ahead of the runner.
 - **Sprint:** hold Shift. Sprinting drains the stamina bar under your player; it
   refills when you stop sprinting.
 - **Tactics:** **1** Press, **2** Balanced, **3** Counter. Press sends three Azure City players to hunt the ball and pushes support higher, but sprinting drains faster. Counter drops the press and preserves sprint stamina.
 - **P:** pause. **M:** mute. **R:** restart the match. **H:** help screen.
 
-Scoring: put the ball between the posts and over the goal line. After a goal the
+A dotted arc previews your charged shot flight. Scoring: put the ball between the posts and over the goal line. Level at 90:00 goes to golden goal, next goal wins. After a goal the
 teams reset for kickoff, with the team that conceded kicking off. The broadcast
 clock runs from 00:00 to 90:00 across the two real minutes; at full time the
 end screen shows the result plus possession, passes, shots, shots on target,
@@ -34,7 +33,7 @@ saves and Azure City's best pass chain. Press R or Enter to play again.
 
 ## How to run
 
-No build step and no dependencies. Serve the `game/` folder with any static
+No build step. Three.js is vendored, nothing is fetched. Serve the `game/` folder with any static
 server and open it in a desktop browser:
 
 ```
@@ -63,7 +62,11 @@ The game stages four fixed scenes for screenshots, each with a fixed seed:
 - `game/index.html` - the page that loads the game
 - `game/src/main.js` - boot, the fixed-step loop, screenshot staging
 - `game/src/world.js` - match state, ball physics, AI teams, goals, clock
-- `game/src/render.js` - the night stadium, pitch, players, scoreboard, overlays
+- `game/src/render.js` - composes the 3D scene and the broadcast HUD
+- `game/src/scene3d.js` - stadium, pitch, goals, crowd, ball, camera
+- `game/src/players3d.js` - 3D player models, faces, kits, run cycle
+- `game/src/hud.js` - scorebug, surge and tactic chips, match log, panels
+- `game/vendor/three.module.min.js` - vendored Three.js (with three.core.min.js)
 - `game/src/input.js` - keyboard and mouse
 - `game/src/audio.js` - synthesized sounds (kick, whistle, cheer, click)
 - `game/src/config.js` - pitch, teams, speeds and tuning

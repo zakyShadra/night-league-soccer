@@ -1,4 +1,3 @@
-// Keyboard and mouse state, read every frame by the world.
 export const ACTION_CONFIRM = 'confirm';
 export const ACTION_PAUSE = 'pause';
 export const ACTION_MUTE = 'mute';
@@ -80,7 +79,6 @@ export function createInput(canvas) {
       return keys.has('ShiftLeft') || keys.has('ShiftRight');
     },
     moveVector,
-    /** One-shot actions pressed since the last frame; clears after reading. */
     takeActions() {
       const actions = new Set();
       const check = (codes, name) => {
@@ -94,6 +92,7 @@ export function createInput(canvas) {
       check(['KeyR'], ACTION_RESTART);
       check(['KeyH'], ACTION_HELP);
       check(['KeyX'], ACTION_PASS);
+      check(['KeyQ'], 'through');
       check(['Digit1'], 'tactic1');
       check(['Digit2'], 'tactic2');
       check(['Digit3'], 'tactic3');
