@@ -28,8 +28,8 @@ moments. Team names, crests, kits and stadium art stay original. Azure City and 
 - The pitch is the hero, rendered in 3D from a broadcast camera that keeps both
   goals in frame. Surrounding space becomes stadium depth: tiered crowd with a
   goal wave, LED boards with original team words, dugouts with bench staff,
-  a tunnel, floodlight rigs with light cones and a subtle vignette.
-- Grass has mowing bands, fine deterministic texture, worn centre and penalty
+  a tunnel, floodlight rigs with light cones in frame, stand banners and a subtle vignette.
+- Grass has two-way mowing bands, fine deterministic texture, worn centre and penalty
   areas, and brighter line work. Texture must not reduce ball readability.
 - Goals have depth, a visible net grid, bright posts and a short net ripple on
   a goal.
@@ -63,9 +63,8 @@ moments. Team names, crests, kits and stadium art stay original. Azure City and 
 
 ## Motion and limits
 
-- Run cycle follows player velocity. Crowd lift follows the existing crowd
+- Animation blends idle, jog, sprint, dribble, charge backswing, pass and shot follow-through, standing tackle, sliding tackle, keeper ready and dive, celebration and recovery. Foot contact lines up with ball release. Crowd lift follows the existing crowd
   state. Floodlights stay steady enough for screenshots.
 - No external assets, fonts, images or network requests. Models and textures
   are generated in code; Three.js is vendored under game/vendor.
-- Reuse existing state and systems first. New depth must be real, readable and
-  tested, with no fake stats or decorative clutter.
+- Reuse existing state and systems first. Throw-ins, corners and goal kicks restart play from the last touch. Mistimed slides can draw a yellow card and free kick. A radar minimap tracks shape and ball position. New depth must be real, readable and tested, with no fake stats or decorative clutter.

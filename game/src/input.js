@@ -93,6 +93,8 @@ export function createInput(canvas) {
       check(['KeyH'], ACTION_HELP);
       check(['KeyX'], ACTION_PASS);
       check(['KeyQ'], 'through');
+      check(['KeyF'], 'tackle');
+      check(['KeyC'], 'slide');
       check(['Digit1'], 'tactic1');
       check(['Digit2'], 'tactic2');
       check(['Digit3'], 'tactic3');

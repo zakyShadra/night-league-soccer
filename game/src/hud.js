@@ -171,7 +171,7 @@ export function createHud(canvas) {
       ctx.stroke();
     }
     label(state.surge === 5 ? 'READY' : `+${state.surge * 6}%`, 292, 46, 14, state.surge === 5 ? YELLOW : CREAM);
-    label(`TACTIC ${state.tactic.toUpperCase()}  1/2/3`, 1070, 23, 16, '#FFFFFF');
+    label(`${state.tactic.toUpperCase()} · 1-3-2-1 · 1/2/3`, 1070, 23, 15, '#FFFFFF');
     label(`CHAIN x${state.passChain}   BEST x${state.bestChain}`, 1070, 46, 15, CREAM);
   }
 
@@ -181,14 +181,14 @@ export function createHud(canvas) {
       return `${at}  ${entry.text}`;
     });
     if (screen === SCREEN_TITLE || log.length < 1) return;
-    pathPanel(90, 540, 340, 34 + log.length * 17, 10);
+    pathPanel(84, 548, 318, 30 + log.length * 16, 10);
     ctx.fillStyle = 'rgba(11,19,43,0.78)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.stroke();
-    label('MATCH LOG', 106, 556, 12, YELLOW, 'left');
+    label('MATCH LOG', 100, 562, 11.5, YELLOW, 'left');
     log.forEach((line, i) => {
-      label(line.length > 50 ? `${line.slice(0, 50)}...` : line, 106, 576 + i * 17, 12.5,
+      label(line.length > 47 ? `${line.slice(0, 47)}...` : line, 100, 580 + i * 16, 11.5,
         i === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.62)', 'left', 600, UI);
     });
   }
@@ -254,10 +254,56 @@ export function createHud(canvas) {
     }
   }
 
+  function drawMinimap(state, screen) {
+    if (screen !== SCREEN_PLAY && screen !== SCREEN_GOAL) return;
+    const x = 1046;
+    const y = 540;
+    const w = 150;
+    const h = 86;
+    pathPanel(x, y, w, h, 9);
+    ctx.fillStyle = 'rgba(11,19,43,0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.stroke();
+    label('RADAR', x + 12, y + 12, 10, YELLOW, 'left');
+    const px = x + 10;
+    const py = y + 22;
+    const pw = w - 20;
+    const ph = h - 32;
+    ctx.fillStyle = 'rgba(16,84,60,0.92)';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px, py, pw, ph);
+    ctx.beginPath();
+    ctx.moveTo(px + pw / 2, py);
+    ctx.lineTo(px + pw / 2, py + ph);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px + pw / 2, py + ph / 2, 9, 0, Math.PI * 2);
+    ctx.stroke();
+    const mapX = (value) => px + ((value - PITCH.x) / PITCH.width) * pw;
+    const mapY = (value) => py + ((value - PITCH.y) / PITCH.height) * ph;
+    for (const player of state.players) {
+      ctx.beginPath();
+      ctx.arc(mapX(player.x), mapY(player.y), player === state.players[state.activeIndex] ? 4 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = player === state.players[state.activeIndex] ? YELLOW : TEAM_COLOR[player.team];
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(11,19,43,0.9)';
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(mapX(state.ball.x), mapY(state.ball.y), 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#111827';
+    ctx.stroke();
+  }
+
   function drawTicker(state, screen) {
-    const x = 202;
-    const y = 660;
-    const w = 876;
+    const x = 230;
+    const y = 662;
+    const w = 820;
     pathPanel(x, y, w, 50, 12);
     ctx.fillStyle = 'rgba(11,19,43,0.94)';
     ctx.fill();
@@ -266,7 +312,7 @@ export function createHud(canvas) {
     ctx.fillStyle = YELLOW;
     ctx.fillRect(x + 12, y + 8, 4, 34);
     const text = screen === SCREEN_PLAY
-      ? 'WASD MOVE  MOUSE AIM  HOLD SHOOT  X PASS  Q THROUGH  SHIFT SPRINT  1/2/3 TACTIC  P PAUSE  H HELP'
+      ? 'WASD MOVE  AIM MOUSE  HOLD SHOOT  X PASS  Q THROUGH  F TACKLE  C SLIDE  SHIFT SPRINT  H HELP'
       : screen === SCREEN_TITLE
         ? 'ENTER OR CLICK TO KICK OFF    H HELP    M MUTE'
         : screen === SCREEN_FULLTIME
@@ -287,7 +333,7 @@ export function createHud(canvas) {
     ctx.fillRect(430, 230, 150, 5);
     ctx.fillStyle = TEAM_COLOR.ember;
     ctx.fillRect(700, 230, 150, 5);
-    label('FIVE A SIDE. TWO MINUTES. ONE FLOODLIT PITCH.', 640, 256, 21, 'rgba(255,255,255,0.9)');
+    label('SEVEN A SIDE. TWO MINUTES. ONE FLOODLIT PITCH.', 640, 256, 21, 'rgba(255,255,255,0.9)');
     label('BUILD FLOODLIGHT SURGE WITH PASSES, TACKLES AND SHOTS ON TARGET', 640, 280, 16, TEAM_COLOR.azure);
     label('PRESS ENTER OR CLICK TO KICK OFF', 640, 308, 24, YELLOW);
   }
@@ -320,10 +366,13 @@ export function createHud(canvas) {
       [`${a.shots}`, 'SHOTS', `${e.shots}`],
       [`${a.onTarget}`, 'ON TARGET', `${e.onTarget}`],
       [`${a.saves}`, 'SAVES', `${e.saves}`],
+      [`${a.corners || 0}`, 'CORNERS', `${e.corners || 0}`],
+      [`${a.tackles || 0}`, 'TACKLES', `${e.tackles || 0}`],
+      [`${a.cards || 0}`, 'YELLOW CARDS', `${e.cards || 0}`],
       [`x${state.bestChain}`, 'BEST AZURE CITY CHAIN', '-'],
     ];
     rows.forEach(([left, name, right], i) => {
-      const y = 302 + i * 25;
+      const y = 282 + i * 19;
       if (i % 2 === 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.05)';
         ctx.fillRect(392, y - 11, 496, 22);
@@ -344,8 +393,8 @@ export function createHud(canvas) {
   }
 
   function drawHelp() {
-    panel(330, 96, 620, 520);
-    label('HOW TO PLAY', 640, 138, 42, YELLOW);
+    panel(330, 66, 620, 580);
+    label('HOW TO PLAY', 640, 104, 42, YELLOW);
     const rows = [
       ['MOVE', 'WASD or Arrow Keys'],
       ['AIM', 'Mouse, dotted arc shows shot flight'],
@@ -353,17 +402,20 @@ export function createHud(canvas) {
       ['PASS', 'X or Right Click'],
       ['THROUGH', 'Q plays the ball into space'],
       ['SPRINT', 'Shift, stamina shown below you'],
+      ['TACKLE', 'F standing tackle, C sliding tackle'],
       ['SURGE', 'Passes, tackles, shots on target light pips'],
       ['TACTIC', '1 Press, 2 Balanced, 3 Counter'],
+      ['RESTARTS', 'Throw-ins, corners, free kicks, goal kicks'],
+      ['DISCIPLINE', 'Mistimed slides can draw a yellow card'],
       ['TIEBREAK', 'Level at 90:00 goes to golden goal'],
       ['MATCH', 'P pause, M mute, R restart, H help'],
     ];
     rows.forEach(([key, value], i) => {
-      const y = 186 + i * 36;
+      const y = 148 + i * 34;
       label(key, 420, y, 19, TEAM_COLOR.azure, 'left');
       label(value, 555, y, 19, '#FFFFFF', 'left', 600, UI);
     });
-    label('PRESS H TO CLOSE', 640, 578, 20, YELLOW);
+    label('PRESS H TO CLOSE', 640, 618, 20, YELLOW);
   }
 
   function drawVignette() {
@@ -380,6 +432,7 @@ export function createHud(canvas) {
     drawAim(state, mouse, screen, project);
     drawActiveTag(state, screen, project);
     drawMatchLog(state, screen);
+    drawMinimap(state, screen);
     drawScoreboard(state);
     drawSideChips(state);
     if (screen === SCREEN_TITLE) drawTitle();

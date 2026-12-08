@@ -4,7 +4,7 @@
 
 # Azure City vs Ember United: Night League Soccer
 
-A complete 3D soccer game played at night under floodlights, with modelled players, a full stadium bowl, crowd, LED boards, dugouts and floodlight rigs. Azure City (sky shirt, white sash and navy shorts) takes on Ember United (orange shirt, black chest band and black shorts) in a five-a-side match lasting two
+A complete 3D soccer game played at night under floodlights, with modelled players with blended run, dribble, kick, tackle, slide, keeper and celebration animation, a full stadium bowl, crowd, LED boards, dugouts and floodlight rigs. Azure City (sky shirt, white sash and navy shorts) takes on Ember United (orange shirt, black chest band and black shorts) in a seven-a-side football match lasting two
 real minutes, presented as a 90-minute night final with named original players,
 a referee, live commentary, real match stats and a full-time whistle. Completed
 Azure City passes, won tackles and shots on target build Floodlight Surge: each of
@@ -22,14 +22,15 @@ from the network and no real clubs or players appear.
 - **Pass:** X or right-click passes to the teammate best lined up with your aim. **Q** plays a through ball into the space ahead of the runner.
 - **Sprint:** hold Shift. Sprinting drains the stamina bar under your player; it
   refills when you stop sprinting.
+- **Tackle:** **F** lunges into a standing tackle. **C** slides in with longer reach, a stamina cost, a cooldown and a short recovery if it misses.
 - **Tactics:** **1** Press, **2** Balanced, **3** Counter. Press sends three Azure City players to hunt the ball and pushes support higher, but sprinting drains faster. Counter drops the press and preserves sprint stamina.
 - **P:** pause. **M:** mute. **R:** restart the match. **H:** help screen.
 
-A dotted arc previews your charged shot flight. Scoring: put the ball between the posts and over the goal line. Level at 90:00 goes to golden goal, next goal wins. After a goal the
+A dotted arc previews your charged shot flight. Scoring: put the ball between the posts and over the goal line. Balls out of play restart properly with throw-ins, corners and goal kicks. A mistimed slide into a protected carrier draws a yellow card and a free kick. Level at 90:00 goes to golden goal, next goal wins. After a goal the
 teams reset for kickoff, with the team that conceded kicking off. The broadcast
 clock runs from 00:00 to 90:00 across the two real minutes; at full time the
 end screen shows the result plus possession, passes, shots, shots on target,
-saves and Azure City's best pass chain. Press R or Enter to play again.
+saves, corners, tackles, yellow cards and Azure City's best pass chain. A live radar minimap tracks both teams and the ball. Press R or Enter to play again.
 
 ## How to run
 

@@ -25,10 +25,10 @@ export function stageShot(name, world) {
     state.log = [
       { at: 35.5, text: state.commentary },
       { at: 42.6, text: 'Tara levels it for Ember United.' },
-      { at: 51.2, text: 'Floodlight Surge is full for Azure City.' },
+      { at: 51.2, text: 'Corner to Azure City. Surge is building.' },
     ];
-    Object.assign(state.stats.azure, { possession: 49, passesAtt: 22, passesComp: 18, shots: 6, onTarget: 4, saves: 2 });
-    Object.assign(state.stats.ember, { possession: 35, passesAtt: 19, passesComp: 14, shots: 5, onTarget: 3, saves: 3 });
+    Object.assign(state.stats.azure, { possession: 49, passesAtt: 22, passesComp: 18, shots: 6, onTarget: 4, saves: 2, corners: 3, throws: 4, tackles: 7, slides: 3, fouls: 1, cards: 0 });
+    Object.assign(state.stats.ember, { possession: 35, passesAtt: 19, passesComp: 14, shots: 5, onTarget: 3, saves: 3, corners: 2, throws: 5, tackles: 6, slides: 4, fouls: 2, cards: 1 });
     const forward = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 9);
     const mate = state.players.find((p) => p.team === 'azure' && p.role === 'forward' && p.number === 11);
     const defender = state.players.find((p) => p.team === 'ember' && p.role === 'defender' && p.number === 4);
@@ -61,8 +61,15 @@ export function stageShot(name, world) {
     forward.vy = -42;
     mate.vx = 155;
     mate.vy = -72;
-    defender.vx = -125;
-    defender.vy = 62;
+    defender.vx = -260;
+    defender.vy = 90;
+    defender.action = 'slide';
+    defender.actionTime = 0.28;
+    defender.actionDuration = 0.62;
+    defender.actionPower = 1;
+    defender.actionDirX = -0.94;
+    defender.actionDirY = 0.34;
+    defender.slideTimer = 0.34;
     for (const player of state.players) {
       if (player === forward || player === mate || player === defender || player.role === 'keeper') continue;
       player.vx = player.team === 'azure' ? 105 : -95;
@@ -120,8 +127,8 @@ export function stageShot(name, world) {
       { at: 15, text: 'Dara scores the winner for Azure City.' },
       { at: 42.6, text: 'Tara levels it for Ember United.' },
     ];
-    Object.assign(state.stats.azure, { possession: 68, passesAtt: 29, passesComp: 24, shots: 9, onTarget: 6, saves: 3 });
-    Object.assign(state.stats.ember, { possession: 52, passesAtt: 26, passesComp: 19, shots: 7, onTarget: 4, saves: 4 });
+    Object.assign(state.stats.azure, { possession: 68, passesAtt: 29, passesComp: 24, shots: 9, onTarget: 6, saves: 3, corners: 4, throws: 6, tackles: 11, slides: 5, fouls: 2, cards: 1 });
+    Object.assign(state.stats.ember, { possession: 52, passesAtt: 26, passesComp: 19, shots: 7, onTarget: 4, saves: 4, corners: 3, throws: 7, tackles: 10, slides: 6, fouls: 3, cards: 1 });
     state.crowd = 0.85;
     state.screen = SCREEN_FULLTIME;
     jitter(world, 12);

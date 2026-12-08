@@ -37,9 +37,22 @@ function pitchTexture() {
       ctx.fillStyle = i % 2 ? '#11603F' : '#0E5236';
       ctx.fillRect(PITCH.x + (PITCH.width / 14) * i, top, PITCH.width / 14 + 1, PITCH.height);
     }
-    for (let i = 0; i < 2600; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.032)';
+      ctx.fillRect(PITCH.x, top + (PITCH.height / 10) * i, PITCH.width, PITCH.height / 10 + 1);
+    }
+    for (const [x, y, rx, ry] of [[640, 340, 150, 72], [210, 340, 130, 105], [1070, 340, 130, 105]]) {
+      const worn = ctx.createRadialGradient(x, y, 8, x, y, rx);
+      worn.addColorStop(0, 'rgba(214,190,130,0.13)');
+      worn.addColorStop(1, 'rgba(214,190,130,0)');
+      ctx.fillStyle = worn;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 5200; i += 1) {
       ctx.fillStyle = hash(i + 3) > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.09)';
-      ctx.fillRect(PITCH.x + hash(i + 1) * PITCH.width, top + hash(i + 701) * PITCH.height, 2, 5);
+      ctx.fillRect(PITCH.x + hash(i + 1) * PITCH.width, top + hash(i + 701) * PITCH.height, 1.6, 4);
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.92)';
     ctx.lineWidth = 4;
@@ -149,14 +162,14 @@ export function createScene(canvas) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#060B1E');
   scene.fog = new THREE.Fog('#060B1E', 34, 58);
-  const camera = new THREE.PerspectiveCamera(42, VIEW.width / VIEW.height, 0.1, 90);
-  camera.position.set(0, 11.2, 19.4);
+  const camera = new THREE.PerspectiveCamera(43.5, VIEW.width / VIEW.height, 0.1, 90);
+  camera.position.set(0, 10.25, 18.35);
 
   scene.add(new THREE.HemisphereLight('#BCD8FF', '#173B2A', 1.08));
   const key = new THREE.DirectionalLight('#FFF3D6', 2.25);
   key.position.set(7, 16, 8);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.left = -15;
   key.shadow.camera.right = 15;
   key.shadow.camera.top = 11;
@@ -164,7 +177,7 @@ export function createScene(canvas) {
   key.shadow.camera.far = 45;
   key.shadow.bias = -0.0004;
   scene.add(key);
-  const fill = new THREE.DirectionalLight('#8FC7FF', 0.75);
+  const fill = new THREE.DirectionalLight('#8FC7FF', 0.95);
   fill.position.set(-9, 11, -7);
   scene.add(fill);
 
@@ -236,12 +249,12 @@ export function createScene(canvas) {
       }
     }
     const bodies = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.19, 0.3, 0.14),
+      new THREE.CylinderGeometry(0.085, 0.135, 0.34, 7),
       new THREE.MeshLambertMaterial({ color: '#FFFFFF' }),
       spots.length,
     );
     const heads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.085, 8, 6),
+      new THREE.SphereGeometry(0.078, 9, 7),
       new THREE.MeshLambertMaterial({ color: '#FFFFFF' }),
       spots.length,
     );
@@ -251,7 +264,7 @@ export function createScene(canvas) {
       matrix.makeTranslation(x, y, z);
       bodies.setMatrixAt(i, matrix);
       bodies.setColorAt(i, color.set(CROWD_COLORS[Math.floor(hash(i + 7) * CROWD_COLORS.length)]));
-      matrix.makeTranslation(x, y + 0.24, z);
+      matrix.makeTranslation(x, y + 0.27, z);
       heads.setMatrixAt(i, matrix);
       heads.setColorAt(i, color.set(SKIN[Math.floor(hash(i + 31) * SKIN.length)]));
     });
@@ -260,21 +273,32 @@ export function createScene(canvas) {
   }
   const crowdParts = buildCrowd();
 
+  for (const [x, y, z, text, bg] of [
+    [-6.8, 1.58, -8.08, 'AZURE CITY', '#0070D1'], [6.8, 1.58, -8.08, 'EMBER UNITED', '#C2410C'],
+    [-6.8, 3.12, -9.92, 'NIGHT LEAGUE', '#123B6D'], [6.8, 3.12, -9.92, 'FLOODLIT FINAL', '#7C2D12'],
+  ]) {
+    const banner = new THREE.Mesh(
+      new THREE.BoxGeometry(7.4, 0.3, 0.06),
+      new THREE.MeshBasicMaterial({ map: (() => { const t = boardTexture(text, bg, '#FFFFFF'); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 3; return t; })() }),
+    );
+    banner.position.set(x, y, z);
+    scene.add(banner);
+  }
   const roof = new THREE.Mesh(
     new THREE.BoxGeometry(28.5, 0.22, 2.4),
     new THREE.MeshLambertMaterial({ color: '#0D1830' }),
   );
-  roof.position.set(0, 5.15, -10.6);
+  roof.position.set(0, 5.28, -10.65);
   roof.rotation.x = 0.16;
   scene.add(roof);
 
   function floodlight(x, z) {
     const group = new THREE.Group();
     const pole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.1, 7.4, 8),
+      new THREE.CylinderGeometry(0.07, 0.11, 4.75, 8),
       new THREE.MeshLambertMaterial({ color: '#334155' }),
     );
-    pole.position.y = 3.7;
+    pole.position.y = 2.38;
     group.add(pole);
     const lampTexture = canvasTexture(128, 80, (ctx) => {
       ctx.fillStyle = '#111827';
@@ -289,41 +313,41 @@ export function createScene(canvas) {
       }
     });
     const head = new THREE.Mesh(
-      new THREE.BoxGeometry(1.25, 0.78, 0.16),
+      new THREE.BoxGeometry(1.55, 0.94, 0.18),
       [new THREE.MeshLambertMaterial({ color: '#1F2937' }), new THREE.MeshLambertMaterial({ color: '#1F2937' }),
         new THREE.MeshLambertMaterial({ color: '#1F2937' }), new THREE.MeshLambertMaterial({ color: '#1F2937' }),
         new THREE.MeshBasicMaterial({ map: lampTexture }), new THREE.MeshLambertMaterial({ color: '#1F2937' })],
     );
-    head.position.y = 7.55;
+    head.position.y = 4.98;
     group.add(head);
     const cone = new THREE.Mesh(
-      new THREE.ConeGeometry(3.4, 9.5, 24, 1, true),
+      new THREE.ConeGeometry(3.7, 7.4, 24, 1, true),
       new THREE.MeshBasicMaterial({
-        color: '#FFE9A8', transparent: true, opacity: 0.075,
+        color: '#FFE9A8', transparent: true, opacity: 0.115,
         blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       }),
     );
-    cone.position.y = 3.9;
+    cone.position.y = 2.55;
     group.add(cone);
     group.position.set(x, 0, z);
     group.lookAt(0, 0, 0);
     scene.add(group);
   }
-  floodlight(-12.3, -7.2);
-  floodlight(12.3, -7.2);
+  floodlight(-9.7, -8.15);
+  floodlight(9.7, -8.15);
 
   const netMat = new THREE.MeshBasicMaterial({
-    map: netTexture(), transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false,
+    map: netTexture(), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false,
   });
   const nets = [];
   function buildGoal(side) {
     const group = new THREE.Group();
     const postMat = new THREE.MeshLambertMaterial({ color: '#F8FAFC' });
     const half = GOAL.mouth / SCALE / 2;
-    const height = 1.08;
-    const depth = 0.62;
+    const height = 1.3;
+    const depth = 0.84;
     for (const z of [-half, half]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, height, 12), postMat);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, height, 14), postMat);
       post.position.set(0, height / 2, z);
       post.castShadow = true;
       group.add(post);
@@ -332,7 +356,7 @@ export function createScene(canvas) {
       stay.position.set(side * depth / 2, height, z);
       group.add(stay);
     }
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, half * 2 + 0.08, 12), postMat);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, half * 2 + 0.1, 14), postMat);
     bar.rotation.x = Math.PI / 2;
     bar.position.y = height;
     bar.castShadow = true;
@@ -387,8 +411,8 @@ export function createScene(canvas) {
         { team, role: 'forward', number: 0, name: '', x: 0, y: 0, vx: 0, vy: 0 },
         40 + i + (team === 'ember' ? 9 : 0),
       );
-      figure.scale.setScalar(1.05);
-      figure.position.set(x - 0.75 + i * 0.75, 0, -6.5);
+      figure.scale.setScalar(1.02);
+      figure.position.set(x - 0.75 + i * 0.75, 0, -6.82);
       figure.rotation.y = 0;
       scene.add(figure);
       benchFigures.push(figure);
@@ -405,13 +429,13 @@ export function createScene(canvas) {
   scene.add(tunnel);
 
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(0.21, 28, 20),
+    new THREE.SphereGeometry(0.245, 30, 22),
     new THREE.MeshLambertMaterial({ map: ballTexture() }),
   );
   ball.castShadow = true;
   scene.add(ball);
   const ballShadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.23, 24),
+    new THREE.CircleGeometry(0.27, 24),
     new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.34, depthWrite: false }),
   );
   ballShadow.rotation.x = -Math.PI / 2;
@@ -475,7 +499,7 @@ export function createScene(canvas) {
   const referee = buildPlayerModel(
     { team: 'azure', role: 'referee', number: 0, name: '', x: 0, y: 0, vx: 0, vy: 0 }, 77,
   );
-  referee.scale.setScalar(1.38);
+  referee.scale.setScalar(1.42);
   scene.add(referee);
   let frame = 0;
   const clockStart = performance.now();
@@ -484,7 +508,7 @@ export function createScene(canvas) {
     const keyName = `${player.team}-${player.number}`;
     if (!models.has(keyName)) {
       const model = buildPlayerModel(player, index);
-      model.scale.setScalar(1.38);
+      model.scale.setScalar(1.42);
       models.set(keyName, model);
       scene.add(model);
     }
@@ -515,7 +539,11 @@ export function createScene(canvas) {
         const dist = Math.hypot(state.ball.x - player.x, state.ball.y - player.y);
         if (heading && dist < 300) dive = Math.sign(state.ball.y - player.y) || 1;
       }
-      posePlayerModel(model, player, time, celebrate, facePoint, dive);
+      posePlayerModel(model, player, time, celebrate, facePoint, dive, {
+        hasBall: state.ball.carrier === player,
+        charging: state.charging && state.players[state.activeIndex] === player,
+        charge: state.charge,
+      });
     });
 
     const refX = Math.max(PITCH.x + 55, Math.min(PITCH.x + PITCH.width - 55, state.ball.x - 150));
@@ -542,7 +570,7 @@ export function createScene(canvas) {
       ballX += Math.sin(facing) * dribble * SCALE;
       ballY += Math.cos(facing) * dribble * SCALE;
     }
-    const ballPos = toWorld(ballX, ballY, 0.21 + state.ball.z / SCALE);
+    const ballPos = toWorld(ballX, ballY, 0.245 + state.ball.z / SCALE);
     ball.position.copy(ballPos);
     const ballSpeed = Math.hypot(state.ball.vx, state.ball.vy);
     ball.rotation.x += state.ball.vy / SCALE * 0.055;
@@ -596,7 +624,7 @@ export function createScene(canvas) {
         const wave = lift * (0.1 + 0.09 * Math.sin(time * 7 + x * 0.55 + z * 0.4));
         matrix.makeTranslation(x, y + Math.max(0, wave), z);
         crowdParts.bodies.setMatrixAt(i, matrix);
-        matrix.makeTranslation(x, y + 0.24 + Math.max(0, wave), z);
+        matrix.makeTranslation(x, y + 0.27 + Math.max(0, wave), z);
         crowdParts.heads.setMatrixAt(i, matrix);
       });
       crowdParts.bodies.instanceMatrix.needsUpdate = true;
@@ -623,9 +651,9 @@ export function createScene(canvas) {
     const goalLift = screen === SCREEN_GOAL || screen === SCREEN_FULLTIME ? 0.85 : 0;
     const goalDrift = screen === SCREEN_GOAL ? (state.lastGoal === 'azure' ? 1.7 : -1.7) : ballWorldX * 0.14;
     camera.position.x += (goalDrift - camera.position.x) * 0.045;
-    camera.position.y += ((11.2 + goalLift) - camera.position.y) * 0.045;
-    camera.position.z += ((19.4 + goalLift * 0.8) - camera.position.z) * 0.045;
-    camera.lookAt(ballWorldX * 0.05, 0, -0.35);
+    camera.position.y += ((10.25 + goalLift) - camera.position.y) * 0.045;
+    camera.position.z += ((18.35 + goalLift * 0.8) - camera.position.z) * 0.045;
+    camera.lookAt(ballWorldX * 0.05, 0.05, -0.28);
     renderer.render(scene, camera);
   }
 
